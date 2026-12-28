@@ -14,25 +14,96 @@
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/((?!assets/|api/).*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate, max-age=0" },
-        { "key": "Pragma", "value": "no-cache" },
-        { "key": "Expires", "value": "0" },
-        { "key": "Surrogate-Control", "value": "no-store" },
-        { "key": "CDN-Cache-Control", "value": "no-store" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate, max-age=0"
+        },
+        {
+          "key": "Pragma",
+          "value": "no-cache"
+        },
+        {
+          "key": "Expires",
+          "value": "0"
+        },
+        {
+          "key": "Surrogate-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
       ]
     }
   ],
   "redirects": [
-    { "source": "/:path(.*)", "has": [{ "type": "host", "value": "www.thecleanfeed.app" }], "destination": "https://thecleanfeed.app/:path", "permanent": true }
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.thecleanfeed.app"
+        }
+      ],
+      "destination": "https://thecleanfeed.app/:path",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/about", "destination": "/api/about" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/about",
+      "destination": "/api/about"
+    },
+    {
+      "source": "/s",
+      "destination": "/api/about?share=1"
+    },
+    {
+      "source": "/s/og",
+      "destination": "/api/about?og=1"
+    },
+    {
+      "source": "/day",
+      "destination": "/api/about?day=index"
+    },
+    {
+      "source": "/day/sitemap.xml",
+      "destination": "/api/about?day=index&sitemap=1"
+    },
+    {
+      "source": "/day/:date",
+      "destination": "/api/about?day=:date"
+    },
+    {
+      "source": "/embed",
+      "destination": "/api/about?embed=widget"
+    },
+    {
+      "source": "/embed/code",
+      "destination": "/api/about?embed=code"
+    },
+    {
+      "source": "/wander/add",
+      "destination": "/api/about?wander=add"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/send-digest.js": {
+      "maxDuration": 60
+    }
+  }
 }

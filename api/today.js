@@ -1,6 +1,8 @@
 // "Today" endpoint — daily utility data
 // Sunrise/sunset, history, calendar, moon phase
 // No API keys needed
+import { worthReading, wikipediaFeatured } from "./_lib/discover.js";
+import { wanderState } from "./_lib/wander.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"];
@@ -180,143 +182,11 @@ export default async function handler(req, res) {
     const moonPhase = getMoonPhase(now);
     const calendar = getCalendarEvents(dateStr);
 
-    // Daily digest + breaking — multi-source stories across ALL sources
-    let digest = [];
-    let breaking = [];
-    try {
-      const feedModule = await import("./_lib/shared.js");
-      const sourceKeys = Object.keys(feedModule.SOURCES);
-      const [sourceResults, supplementalArticles] = await Promise.all([
-        Promise.allSettled(sourceKeys.map((key) => feedModule.fetchSource(key))),
-        feedModule.fetchSupplementalFeeds(),
-      ]);
-      const allArticles = [
-        ...sourceResults.filter((r) => r.status === "fulfilled").flatMap((r) => r.value),
-        ...supplementalArticles,
-      ];
-
-      const STOP = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","has","have","had","not","its","it","with","from","by","as","this","that","says","said","say","new","up","down","out","just","also","now"]);
-      function getWords(title) {
-        return title.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
-      }
-
-      // Use ALL sources for multi-source detection, not just wire services
-      const cutoff24h = Date.now() - 24 * 60 * 60 * 1000;
-      const cutoff6h = Date.now() - 6 * 60 * 60 * 1000;
-      const recentArticles = allArticles.filter((a) => new Date(a.pubDate).getTime() > cutoff24h);
-
-      // Find multi-source stories
-      const digestChecked = new Set();
-      const multiSourceStories = [];
-
-      for (let ai = 0; ai < recentArticles.length; ai++) {
-        const a = recentArticles[ai];
-        if (digestChecked.has(ai)) continue;
-        const aWords = new Set(getWords(a.title));
-        if (aWords.size < 3) continue;
-        const sources = new Set([a.source]);
-        const matchedIndices = [];
-
-        for (let bi = ai + 1; bi < recentArticles.length; bi++) {
-          if (digestChecked.has(bi)) continue;
-          const b = recentArticles[bi];
-          if (sources.has(b.source)) continue;
-          const bWords = getWords(b.title);
-          const overlap = bWords.filter((w) => aWords.has(w)).length;
-          if (overlap >= 3 && overlap / Math.min(aWords.size, bWords.length) >= 0.4) {
-            sources.add(b.source);
-            matchedIndices.push(bi);
-            digestChecked.add(bi);
-          }
-        }
-
-        if (sources.size >= 2) {
-          const sourceLinks = [{ source: a.source, link: a.link }];
-          for (const idx of matchedIndices) {
-            const b = recentArticles[idx];
-            if (b.link && !sourceLinks.find((sl) => sl.source === b.source)) {
-              sourceLinks.push({ source: b.source, link: b.link });
-            }
-          }
-          multiSourceStories.push({
-            title: a.title,
-            sources: [...sources],
-            sourceCount: sources.size,
-            pubDate: a.pubDate,
-            link: a.link,
-            sourceLinks,
-          });
-        }
-      }
-
-      // Sort by source count, then recency
-      multiSourceStories.sort((a, b) => b.sourceCount - a.sourceCount || new Date(b.pubDate) - new Date(a.pubDate));
-
-      // Dedup
-      function dedupStories(stories) {
-        const result = [];
-        for (const d of stories) {
-          const dWords = new Set(getWords(d.title));
-          const isDupe = result.some((existing) => {
-            const eWords = getWords(existing.title);
-            const overlap = eWords.filter((w) => dWords.has(w)).length;
-            return overlap >= 3 && overlap / Math.min(dWords.size, eWords.length) >= 0.4;
-          });
-          if (!isDupe) result.push(d);
-        }
-        return result;
-      }
-
-      const allDeduped = dedupStories(multiSourceStories);
-
-      // Split: breaking (last 6h) vs digest (rest) — 3 each, no overlap
-      breaking = allDeduped
-        .filter((d) => new Date(d.pubDate).getTime() > cutoff6h)
-        .slice(0, 3);
-      const breakingTitleSet = new Set(breaking.map((d) => d.title));
-      digest = allDeduped
-        .filter((d) => !breakingTitleSet.has(d.title))
-        .slice(0, 3);
-
-      // Pad breaking with recent articles if fewer than 3 multi-source stories
-      if (breaking.length < 3) {
-        const breakingTitles = new Set(breaking.map((d) => d.title));
-        const digestTitles = new Set(digest.map((d) => d.title));
-        const recentForBreaking = recentArticles
-          .filter((a) => !breakingTitles.has(a.title) && !digestTitles.has(a.title) && new Date(a.pubDate).getTime() > cutoff6h)
-          .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-        for (const a of recentForBreaking) {
-          if (breaking.length >= 3) break;
-          breaking.push({
-            title: a.title,
-            sources: [a.source],
-            sourceCount: 1,
-            pubDate: a.pubDate,
-            link: a.link,
-          });
-        }
-      }
-
-      // Pad digest if needed
-      if (digest.length < 3) {
-        const digestTitles = new Set(digest.map((d) => d.title));
-        const recent = recentArticles
-          .filter((a, i) => !digestTitles.has(a.title) && !digestChecked.has(i))
-          .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-        for (const a of recent) {
-          if (digest.length >= 3) break;
-          digest.push({
-            title: a.title,
-            sources: [a.source],
-            sourceCount: 1,
-            pubDate: a.pubDate,
-            link: a.link,
-          });
-        }
-      }
-    } catch (err) {
-      console.warn("[Today] Digest error:", err.message);
-    }
+    // Something different: one long read a day (same for everyone) and Wikipedia's
+    // featured article. (This used to re-download every news source on each refresh to
+    // build "top stories"; those now come from the main feed, pinned above it.)
+    const etDay = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const [worth, featured, wander] = await Promise.all([worthReading(etDay), wikipediaFeatured(dateStr), wanderState()]);
 
     const result = {
       ok: true,
@@ -329,8 +199,9 @@ export default async function handler(req, res) {
       moon: moonPhase,
       calendar,
       history,
-      digest,
-      breaking,
+      worth,
+      featured,
+      wander,
     };
 
     setCache(cacheKey, result);

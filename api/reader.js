@@ -70,7 +70,8 @@ export default async function handler(req, res) {
       categories[cat].push(a);
     }
 
-    const catOrder = ["world", "financial", "sports", "entertainment", "tech", "science", "health"];
+    const catOrder = ["world", "us", "financial", "sports", "entertainment", "tech", "science", "health"];
+    const catLabel = (c) => (c === "us" ? "U.S." : c);
     const now = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
     let html = `<!DOCTYPE html>
@@ -144,13 +145,13 @@ export default async function handler(req, res) {
   </div>
   <p class="tagline">No algorithms. No rage. Just news.</p>
   <p class="date">${escapeHtml(now)} — Reader Mode</p>
-  <p class="meta" style="margin-bottom:16px">${catOrder.filter(c => categories[c]?.length > 0).map(c => `<a href="#${c}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${c}</a>`).join(" · ")}</p>
+  <p class="meta" style="margin-bottom:16px">${catOrder.filter(c => categories[c]?.length > 0).map(c => `<a href="#${c}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">${catLabel(c)}</a>`).join(" · ")}</p>
 `;
 
     for (const cat of catOrder) {
       const items = categories[cat];
       if (!items || items.length === 0) continue;
-      html += `  <h2 id="${cat}">${escapeHtml(cat)}</h2>\n`;
+      html += `  <h2 id="${cat}">${escapeHtml(catLabel(cat))}</h2>\n`;
       for (const a of items) {
         const descDupsTitle = a.description && a.title &&
       a.description.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(

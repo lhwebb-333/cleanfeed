@@ -4,6 +4,7 @@
 
 import { Redis } from "@upstash/redis";
 import crypto from "crypto";
+import { suggestSite } from "./_lib/wander.js";
 
 // Initialize Redis — uses UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN
 // from Vercel environment variables (auto-added when you connect the database)
@@ -78,6 +79,12 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "POST") {
+      // Wander: a reader suggesting a site (the small box in the Today panel).
+      if (req.body && req.body.suggest !== undefined) {
+        const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "";
+        const r = await suggestSite({ url: req.body.suggest, note: req.body.note }, ip);
+        return res.status(r.ok ? 200 : 400).json(r);
+      }
       const { email } = req.body || {};
 
       if (!email || !isValidEmail(email)) {

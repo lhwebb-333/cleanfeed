@@ -1,4 +1,6 @@
-import { fetchSource, fetchTopicFeeds, fetchSupplementalFeeds, normalizeForDedup, enrichDescriptions, SOURCES } from "./_lib/shared.js";
+import { fetchSource, fetchTopicFeeds, fetchSupplementalFeeds, normalizeForDedup, enrichDescriptions, reclassifyWorld, SOURCES } from "./_lib/shared.js";
+import { signArticles } from "./_lib/share.js";
+import { archiveStories } from "./_lib/archive.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
 const cache = { data: null, params: null, ts: 0 };
@@ -135,11 +137,13 @@ export default async function handler(req, res) {
       primary.sourceCount = cluster.sources.size;
       primary.coveredBy = [...cluster.sources];
       // Collect links from all versions so user can pick
-      primary.sourceLinks = [{ source: primary.source, link: primary.link }];
+      // Each outlet's own headline is kept too, so readers can compare how it was framed.
+      // One entry per outlet (an outlet can appear in a cluster more than once).
+      primary.sourceLinks = [{ source: primary.source, link: primary.link, title: primary.title, pubDate: primary.pubDate }];
       for (const idx of cluster.dupeIndices) {
         const dupe = articles[idx];
-        if (dupe.link && dupe.source !== primary.source) {
-          primary.sourceLinks.push({ source: dupe.source, link: dupe.link });
+        if (dupe.link && !primary.sourceLinks.some((sl) => sl.source === dupe.source)) {
+          primary.sourceLinks.push({ source: dupe.source, link: dupe.link, title: dupe.title, pubDate: dupe.pubDate });
         }
         dupeIndices.add(idx);
       }
@@ -233,6 +237,12 @@ export default async function handler(req, res) {
 
     // Scrape og:description for articles missing synopses (cached 2hr, batched)
     await enrichDescriptions(articles);
+    // With real links and recaps in hand, re-sort stories that defaulted to "world".
+    reclassifyWorld(articles);
+    // Sign each story so its share link can be verified (see _lib/share.js).
+    signArticles(articles);
+    // Save today's stories for the daily archive pages (never holds the response up long).
+    await Promise.race([archiveStories(articles).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
 
     const response = {
       ok: true,

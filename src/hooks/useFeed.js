@@ -274,8 +274,10 @@ export function useFeed() {
     setHoursWindow((prev) => prev + 24);
   }, []);
 
-  // Client-side filtering: sources + categories + muted keywords + search + time
-  const articles = useMemo(() => {
+  // Client-side filtering: sources + categories + muted keywords + search + time.
+  // Everything except the topic filter lives in one pass, so the topic rail can show
+  // how many stories each topic would give you right now.
+  const visibleAnyTopic = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
     const subSourceSet = new Set(ALL_SUBSOURCE_NAMES);
     const cutoff = searchQuery ? 0 : Date.now() - hoursWindow * 60 * 60 * 1000;
@@ -287,7 +289,6 @@ export function useFeed() {
       } else {
         if (!enabledSources.has(a.source)) return false;
       }
-      if (enabledCategories !== null && !enabledCategories.has(a.category)) return false;
       if (mutedKeywords.length > 0) {
         const text = `${a.title} ${a.description}`.toLowerCase();
         if (mutedKeywords.some((kw) => text.includes(kw))) return false;
@@ -298,7 +299,41 @@ export function useFeed() {
       }
       return true;
     });
-  }, [combinedArticles, enabledSources, enabledCategories, disabledSubSources, mutedKeywords, searchQuery, hoursWindow]);
+  }, [combinedArticles, enabledSources, disabledSubSources, mutedKeywords, searchQuery, hoursWindow]);
+
+  const articles = useMemo(
+    () => (enabledCategories === null ? visibleAnyTopic : visibleAnyTopic.filter((a) => enabledCategories.has(a.category))),
+    [visibleAnyTopic, enabledCategories]
+  );
+
+  // Today's biggest stories: the 5 stories the most outlets covered in the last 24 hours.
+  // A plain count, the same for everyone; it follows the reader's own sources, mutes and topic.
+  const topStories = useMemo(() => {
+    if (searchQuery) return [];
+    const subSourceSet = new Set(ALL_SUBSOURCE_NAMES);
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const outlets = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
+    return combinedArticles
+      .filter((a) => {
+        if (new Date(a.pubDate).getTime() < cutoff) return false;
+        if (outlets(a) < 3) return false;
+        if (subSourceSet.has(a.source) ? disabledSubSources.has(a.source) : !enabledSources.has(a.source)) return false;
+        if (enabledCategories !== null && !enabledCategories.has(a.category)) return false;
+        if (mutedKeywords.length > 0) {
+          const text = `${a.title} ${a.description}`.toLowerCase();
+          if (mutedKeywords.some((kw) => text.includes(kw))) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => outlets(b) - outlets(a) || new Date(b.pubDate) - new Date(a.pubDate))
+      .slice(0, 5);
+  }, [combinedArticles, enabledSources, disabledSubSources, enabledCategories, mutedKeywords, searchQuery]);
+
+  const topicCounts = useMemo(() => {
+    const counts = { all: visibleAnyTopic.length };
+    for (const a of visibleAnyTopic) counts[a.category] = (counts[a.category] || 0) + 1;
+    return counts;
+  }, [visibleAnyTopic]);
 
   // Check if there are older articles beyond the window
   const hasMore = useMemo(() => {
@@ -344,6 +379,8 @@ export function useFeed() {
     enableAllCats,
     disableAllCats,
     categoryCounts,
+    topicCounts,
+    topStories,
     disabledSubSources,
     toggleSubSource,
     mutedKeywords,

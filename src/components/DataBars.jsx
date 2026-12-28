@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "../hooks/useTheme";
+import { DisclosureIcon } from "./Icons";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 const MARKETS_REFRESH = 2 * 60 * 1000;
 const INDICATORS_REFRESH = 5 * 60 * 1000;
 
 function dirColor(d) {
-  if (d === "up") return "#4CAF50";
-  if (d === "down") return "#EF5350";
+  if (d === "up") return "var(--up)";
+  if (d === "down") return "var(--down)";
   return "#888";
 }
 function dirArrow(d) {
@@ -73,15 +74,13 @@ export function DataBars() {
   if (!hasMarkets && !hasIndicators) return null;
 
   const labelStyle = {
-    fontFamily: theme.fonts.mono, fontSize: 8, fontWeight: 700,
-    color: theme.colors.textMuted, letterSpacing: "0.06em",
-    textTransform: "uppercase", flexShrink: 0, padding: 0,
+    fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
+    color: theme.colors.textMuted, letterSpacing: "0", flexShrink: 0, padding: 0,
   };
 
   return (
     <div style={{
-      maxWidth: 960, margin: "0 auto",
-      borderBottom: `1px solid ${theme.colors.border}`,
+            borderBottom: `1px solid ${theme.colors.border}`,
     }}>
       {/* MARKETS bar */}
       <button
@@ -92,25 +91,21 @@ export function DataBars() {
           display: "flex", alignItems: "center", gap: 6, width: "100%",
           padding: `3px ${theme.spacing.lg}px`, background: "transparent",
           border: "none", cursor: "pointer", textAlign: "left",
-          overflow: "hidden", minHeight: 26,
+          overflow: "hidden", minHeight: 44,
         }}
       >
-        <span style={{
-          fontSize: 7,
-          transform: marketsOpen ? "rotate(90deg)" : "rotate(0deg)",
-          transition: theme.transitions.fast,
-        }}>▸</span>
-        MARKETS
+        <DisclosureIcon open={marketsOpen} />
+        Markets
         {hasMarkets && markets.indices.slice(0, 3).map((idx) => (
           <span key={idx.symbol} style={{
-            fontFamily: theme.fonts.mono, fontSize: 9, color: theme.colors.textStrong,
+            fontFamily: theme.fonts.mono, fontSize: 12, color: theme.colors.textStrong,
             flexShrink: 0, display: "flex", alignItems: "baseline", gap: 3,
           }}>
-            <span style={{ color: theme.colors.textMuted, fontSize: 8 }}>{idx.short}</span>
-            <span style={{ fontWeight: 700, color: theme.colors.textStrong, fontSize: 10 }}>
+            <span style={{ color: theme.colors.textMuted, fontSize: 12 }}>{idx.short}</span>
+            <span style={{ fontWeight: 600, color: theme.colors.textStrong, fontSize: 12 }}>
               {formatPrice(idx.price)}
             </span>
-            <span style={{ fontSize: 7, color: dirColor(idx.direction) }}>
+            <span style={{ fontSize: 12, color: dirColor(idx.direction) }}>
               {dirArrow(idx.direction)}{idx.changePct != null ? ` ${Math.abs(idx.changePct).toFixed(1)}%` : ""}
             </span>
           </span>
@@ -128,11 +123,11 @@ export function DataBars() {
             <span key={idx.symbol} style={{
               fontFamily: theme.fonts.mono, display: "inline-flex", alignItems: "baseline", gap: 4,
             }}>
-              <span style={{ fontSize: 8, color: theme.colors.textGhost }}>{idx.label}</span>
-              <span style={{ fontSize: 10, fontWeight: 700, color: theme.colors.textStrong }}>
+              <span style={{ fontSize: 12, color: theme.colors.textGhost }}>{idx.label}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: theme.colors.textStrong }}>
                 {formatPrice(idx.price)}
               </span>
-              <span style={{ fontSize: 8, color: dirColor(idx.direction) }}>
+              <span style={{ fontSize: 12, color: dirColor(idx.direction) }}>
                 {idx.change > 0 ? "+" : ""}{idx.change != null ? idx.change.toFixed(2) : ""} ({Math.abs(idx.changePct || 0).toFixed(1)}%)
               </span>
             </span>
@@ -144,21 +139,21 @@ export function DataBars() {
             <span key={ind.key} style={{
               fontFamily: theme.fonts.mono, display: "inline-flex", alignItems: "baseline", gap: 3,
             }}>
-              <span style={{ fontSize: 8, color: theme.colors.textGhost }}>{ind.label}</span>
-              <span style={{ fontSize: 10, fontWeight: 700, color: theme.colors.textStrong }}>
+              <span style={{ fontSize: 12, color: theme.colors.textGhost }}>{ind.label}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: theme.colors.textStrong }}>
                 {formatIndicator(ind.value, ind.unit)}
               </span>
               {ind.direction !== "flat" && (
-                <span style={{ fontSize: 7, color: dirColor(ind.direction) }}>{dirArrow(ind.direction)}</span>
+                <span style={{ fontSize: 12, color: dirColor(ind.direction) }}>{dirArrow(ind.direction)}</span>
               )}
             </span>
           ))}
           {hasMarkets && markets.marketState && (
             <span style={{
-              fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-              color: markets.marketState === "REGULAR" ? "#4CAF50" : theme.colors.textGhost,
+              fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
+              color: markets.marketState === "REGULAR" ? "var(--up)" : theme.colors.textGhost,
             }}>
-              {markets.marketState === "REGULAR" ? "OPEN" : markets.marketState === "PRE" ? "PRE-MKT" : markets.marketState === "POST" ? "AFTER-HRS" : "CLOSED"}
+              {markets.marketState === "REGULAR" ? "Market open" : markets.marketState === "PRE" ? "Pre-market" : markets.marketState === "POST" ? "After hours" : "Market closed"}
             </span>
           )}
         </div>

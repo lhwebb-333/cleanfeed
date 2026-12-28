@@ -157,7 +157,7 @@ export function WeatherBar() {
         }}
       >
         {/* Icon */}
-        <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
+        <span style={{ fontSize: 12.5, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
 
         {/* Temp — clickable to toggle F/C */}
         <span
@@ -224,7 +224,7 @@ export function WeatherBar() {
           {today.detail && (
             <p style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 12,
               lineHeight: 1.5,
               color: theme.colors.textMuted,
               margin: 0,

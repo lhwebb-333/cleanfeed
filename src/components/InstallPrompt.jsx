@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "../hooks/useTheme";
+import { CloseIcon } from "./Icons";
 
 const DISMISSED_KEY = "cleanfeed-install-dismissed";
 
@@ -17,6 +18,8 @@ export function InstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [nativePrompt, setNativePrompt] = useState(null);
 
+  const [engaged, setEngaged] = useState(false);
+
   useEffect(() => {
     // Already installed — never show
     if (isStandalone()) return;
@@ -26,10 +29,18 @@ export function InstallPrompt() {
 
     const handler = (e) => { e.preventDefault(); setNativePrompt(e); };
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    // Ask only once someone is actually reading: about a screen and a half down.
+    const onScroll = () => { if (window.scrollY > window.innerHeight * 1.5) setEngaged(true); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
-  if (!visible) return null;
+  // Phones and tablets get the home-screen hint; desktops only when the browser offers a real install.
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  if (!visible || !engaged || (!touch && !nativePrompt)) return null;
 
   function handleDismiss() {
     setVisible(false);
@@ -45,7 +56,7 @@ export function InstallPrompt() {
 
   return (
     <div style={{
-      position: "fixed", bottom: 12, left: 12, right: 12,
+      position: "fixed", bottom: "calc(12px + env(safe-area-inset-bottom, 0px))", left: 12, right: 12,
       maxWidth: 380, margin: "0 auto", zIndex: 100,
       background: theme.colors.surface,
       border: `1px solid ${theme.colors.border}`,
@@ -56,23 +67,23 @@ export function InstallPrompt() {
     }}>
       <div style={{ flex: 1 }}>
         <p style={{
-          fontFamily: theme.fonts.mono, fontSize: 10, fontWeight: 700,
+          fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
           color: theme.colors.textStrong, marginBottom: 3,
         }}>
           Install Clean Feed
         </p>
         {nativePrompt ? (
           <button onClick={handleNativeInstall} style={{
-            fontFamily: theme.fonts.mono, fontSize: 9, fontWeight: 700,
+            fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
             padding: "4px 12px", background: theme.colors.textStrong,
             color: theme.colors.bg, border: "none", borderRadius: theme.radii.sm,
-            cursor: "pointer", letterSpacing: "0.04em",
+            cursor: "pointer", letterSpacing: "0",
           }}>
-            INSTALL
+            Install
           </button>
         ) : (
           <p style={{
-            fontFamily: theme.fonts.mono, fontSize: 9,
+            fontFamily: theme.fonts.mono, fontSize: 12,
             color: theme.colors.textMuted, lineHeight: 1.4,
           }}>
             {isIOS()
@@ -82,12 +93,12 @@ export function InstallPrompt() {
           </p>
         )}
       </div>
-      <button onClick={handleDismiss} style={{
-        background: "none", border: "none", color: theme.colors.textGhost,
-        cursor: "pointer", fontSize: 16, padding: "4px", lineHeight: 1,
-        flexShrink: 0,
+      <button onClick={handleDismiss} aria-label="Dismiss" style={{
+        width: 36, height: 36, display: "inline-flex", alignItems: "center", justifyContent: "center",
+        background: "none", border: "none", borderRadius: 999, color: theme.colors.textFaint,
+        cursor: "pointer", flexShrink: 0, marginRight: -6,
       }}>
-        {"\u00D7"}
+        <CloseIcon size={16} />
       </button>
     </div>
   );

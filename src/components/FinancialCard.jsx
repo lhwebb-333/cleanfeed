@@ -19,18 +19,18 @@ function formatValue(value, unit) {
 
 function deltaColor(delta, theme) {
   if (delta == null || delta === 0) return theme.colors.textFaint;
-  return delta > 0 ? "#4CAF50" : "#EF5350";
+  return delta > 0 ? "var(--up)" : "var(--down)";
 }
 
 // Section label colors
 const SECTION_COLORS = {
   number: "#607D8B",
   expectations: "#2196F3",
-  benchmark: "#FF8C00",
+  benchmark: "var(--accent)",
   trend: "#9C27B0",
-  why: "#4CAF50",
-  reaction: "#EF5350",
-  calendar: "#FF8C00",
+  why: "var(--up)",
+  reaction: "var(--down)",
+  calendar: "var(--accent)",
 };
 
 export function FinancialCard({ item }) {
@@ -69,9 +69,9 @@ export function FinancialCard({ item }) {
           <span
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: "0.04em",
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0",
               color,
             }}
           >
@@ -81,10 +81,9 @@ export function FinancialCard({ item }) {
             <span
               style={{
                 fontFamily: theme.fonts.mono,
-                fontSize: 9,
+                fontSize: 12,
                 color: theme.colors.textFaint,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
+                letterSpacing: "0",
               }}
             >
               {item.indicator}
@@ -94,9 +93,9 @@ export function FinancialCard({ item }) {
         <span
           style={{
             fontFamily: theme.fonts.mono,
-            fontSize: 10,
+            fontSize: 12,
             color: theme.colors.textMuted,
-            letterSpacing: "0.03em",
+            letterSpacing: "0",
           }}
         >
           {timeAgo(item.pubDate)}
@@ -113,7 +112,7 @@ export function FinancialCard({ item }) {
         <h2
           style={{
             fontFamily: theme.fonts.serif,
-            fontSize: 17,
+            fontSize: 15.5,
             fontWeight: 500,
             lineHeight: 1.45,
             color: theme.colors.textStrong,
@@ -139,8 +138,8 @@ export function FinancialCard({ item }) {
           <span
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 15,
-              fontWeight: 700,
+              fontSize: 13.5,
+              fontWeight: 600,
               color: theme.colors.textStrong,
               letterSpacing: "-0.02em",
             }}
@@ -148,20 +147,20 @@ export function FinancialCard({ item }) {
             {formatValue(data.actual, data.unit)}
           </span>
           {data.expected != null && (
-            <span style={{ fontFamily: theme.fonts.mono, fontSize: 11, color: theme.colors.textMuted }}>
+            <span style={{ fontFamily: theme.fonts.mono, fontSize: 12.5, color: theme.colors.textMuted }}>
               exp {formatValue(data.expected, data.unit)}
             </span>
           )}
           {data.delta != null && data.delta !== 0 && (
             <span style={{
-              fontFamily: theme.fonts.mono, fontSize: 11, fontWeight: 500,
+              fontFamily: theme.fonts.mono, fontSize: 12.5, fontWeight: 500,
               color: deltaColor(data.delta, theme),
             }}>
               {data.delta > 0 ? "+" : ""}{formatValue(data.delta, data.unit)}
             </span>
           )}
           {data.prior != null && (
-            <span style={{ fontFamily: theme.fonts.mono, fontSize: 11, color: theme.colors.textGhost }}>
+            <span style={{ fontFamily: theme.fonts.mono, fontSize: 12.5, color: theme.colors.textGhost }}>
               prev {formatValue(data.prior, data.unit)}
             </span>
           )}
@@ -174,15 +173,15 @@ export function FinancialCard({ item }) {
           {cardContext.slice(0, expanded ? undefined : 2).map((section, i) => (
             <div key={i} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
               <span style={{
-                fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
+                fontFamily: theme.fonts.mono, fontSize: 11.5, fontWeight: 600,
                 color: SECTION_COLORS[section.type] || theme.colors.textFaint,
-                letterSpacing: "0.04em", textTransform: "uppercase",
+                letterSpacing: "0",
                 flexShrink: 0, minWidth: 70, textAlign: "right",
               }}>
                 {section.label}
               </span>
               <p style={{
-                fontFamily: theme.fonts.serif, fontSize: 13, lineHeight: 1.5,
+                fontFamily: theme.fonts.serif, fontSize: 13.5, lineHeight: 1.5,
                 color: i === 0 ? theme.colors.text : theme.colors.textMuted,
                 margin: 0,
               }}>
@@ -194,11 +193,11 @@ export function FinancialCard({ item }) {
             <button
               onClick={() => setExpanded(!expanded)}
               style={{
-                fontFamily: theme.fonts.mono, fontSize: 8,
+                fontFamily: theme.fonts.mono, fontSize: 12,
                 color: theme.colors.textFaint, background: "none",
                 border: "none", cursor: "pointer", padding: 0,
                 textAlign: "left", marginLeft: 78,
-                letterSpacing: "0.04em",
+                letterSpacing: "0",
               }}
             >
               {expanded ? "LESS \u25B4" : `MORE CONTEXT \u25BE`}
@@ -212,9 +211,9 @@ export function FinancialCard({ item }) {
         <p
           style={{
             fontFamily: theme.fonts.mono,
-            fontSize: 10,
+            fontSize: 12,
             color: theme.colors.textFaint,
-            letterSpacing: "0.02em",
+            letterSpacing: "0",
             marginTop: 6,
           }}
         >

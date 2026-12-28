@@ -6,7 +6,10 @@ import { DataBars } from "./DataBars";
 import { TopicRibbon, FilterRibbon, TodayRibbon } from "./RibbonBar";
 import { InstallPrompt } from "./InstallPrompt";
 import { DigestSignup } from "./DigestSignup";
-import { LiveCounter } from "./LiveCounter";
+import { TopicRail } from "./TopicRail";
+import { TopStories } from "./TopStories";
+import { SearchIcon, CloseIcon, DisclosureIcon } from "./Icons";
+import { timeAgo } from "../utils/time";
 import { useFeed } from "../hooks/useFeed";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { useTheme } from "../hooks/useTheme";
@@ -17,7 +20,7 @@ export default function App() {
   const {
     articles, loading, refreshing, error, lastUpdated,
     enabledSources, toggleSource, enableAllSources, disableAllSources, sourceCounts,
-    enabledCategories, toggleCategory, enableAllCats, disableAllCats, categoryCounts,
+    enabledCategories, toggleCategory, enableAllCats, topicCounts, topStories,
     disabledSubSources, toggleSubSource,
     mutedKeywords, addMutedKeyword, removeMutedKeyword, clearMutedKeywords,
     selectedState, selectState, clearState,
@@ -28,6 +31,67 @@ export default function App() {
 
   const { pulling, pullDistance, triggered } = usePullToRefresh(refresh);
   const feedRef = useRef(null);
+  const searchRef = useRef(null);
+  const [tucked, setTucked] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [place, setPlace] = useState("");
+  // The narrowest phones get a shorter search placeholder so it never clips.
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 360px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 360px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  const [toolbarH, setToolbarH] = useState(76);
+
+  // "/" jumps to search from anywhere; Escape clears it.
+  useEffect(() => {
+    const onKey = (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // On phones the toolbar slides away while you read down and returns as soon as
+  // you scroll up, so the controls stay one flick away without covering stories.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        // Measure from the panel above: a stuck sticky bar reports its stuck position.
+        const panel = document.querySelector(".cf-panel");
+        const barH = feedRef.current?.offsetHeight || 0;
+        const phone = window.matchMedia("(max-width: 640px)").matches;
+        const pastBar = panel ? y > panel.offsetTop + panel.offsetHeight + barH + 120 : y > 400;
+        const searching = document.activeElement === searchRef.current;
+        if (!phone || !pastBar || searching) setTucked(false);
+        else if (y > lastY + 6) setTucked(true);
+        else if (y < lastY - 6) setTucked(false);
+        lastY = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
+  }, []);
+
+  // The hour marks stick just below the toolbar, whatever height it wraps to.
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setToolbarH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (searchQuery && feedRef.current) {
@@ -35,34 +99,52 @@ export default function App() {
     }
   }, [searchQuery]);
 
+  const politicsWords = ["trump", "biden", "election", "democrat", "republican", "congress", "senate", "partisan", "gop", "liberal", "conservative"];
+  const familyWords = ["killed", "murder", "shooting", "stabbing", "assault", "rape", "abuse", "gunman", "massacre", "execution", "torture", "fentanyl", "overdose", "suicide", "bomb", "bombing", "terrorist", "hostage", "graphic", "explicit", "violence"];
+  const politicsOn = mutedKeywords.some((kw) => politicsWords.includes(kw));
+  const familyOn = mutedKeywords.some((kw) => familyWords.includes(kw));
+  const togglePreset = (on, words) => (on ? words.forEach((kw) => removeMutedKeyword(kw)) : words.forEach((kw) => addMutedKeyword(kw)));
+
+  // Design tokens -> CSS custom properties, so the stylesheet follows the theme.
+  const c = theme.colors;
+  const cssVars = {
+    "--bg": c.bg, "--surface": c.surface, "--surface-hover": c.surfaceHover, "--raised": c.raised,
+    "--border": c.border, "--border-subtle": c.borderSubtle,
+    "--text": c.text, "--text-strong": c.textStrong, "--text-muted": c.textMuted, "--text-faint": c.textFaint, "--text-ghost": c.textGhost,
+    "--accent": c.accent, "--accent-soft": c.accentSoft, "--accent-line": c.accentLine,
+    "--up": c.up, "--down": c.down, "--warn": c.warn, "--error": c.error, "--glass": c.glass,
+    "--serif": theme.fonts.serif, "--sans": theme.fonts.sans,
+    "--toolbar-h": `${toolbarH}px`,
+  };
+
+  const presets = (
+    <>
+      <button className={`cf-chip${politicsOn ? " is-on" : ""}`} aria-pressed={politicsOn}
+        onClick={() => togglePreset(politicsOn, politicsWords)}>
+        <span className="cf-switch" aria-hidden="true" />Mute politics
+      </button>
+      <button className={`cf-chip${familyOn ? " is-on" : ""}`} aria-pressed={familyOn}
+        onClick={() => togglePreset(familyOn, familyWords)}>
+        <span className="cf-switch" aria-hidden="true" />Family mode
+      </button>
+    </>
+  );
+
+  const [shareNote, setShareNote] = useState("");
+  const share = () => {
+    const text = "I switched to Clean Feed: chronological news from Reuters, AP, BBC and NPR. No algorithm, no ads, no account. https://thecleanfeed.app";
+    if (navigator.share) {
+      navigator.share({ title: "Clean Feed", text, url: "https://thecleanfeed.app" }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text).then(() => { setShareNote("Link copied"); setTimeout(() => setShareNote(""), 1800); });
+    }
+  };
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: theme.colors.bg,
-        color: theme.colors.text,
-        fontFamily: theme.fonts.serif,
-        position: "relative",
-        transition: "background 0.3s ease, color 0.3s ease",
-      }}
-    >
+    <div className={`cf-app cf-${mode}`} style={cssVars}>
       {pulling && (
-        <div
-          style={{
-            position: "fixed", top: 0, left: 0, right: 0,
-            display: "flex", justifyContent: "center",
-            paddingTop: pullDistance - 30, zIndex: 100, pointerEvents: "none",
-          }}
-        >
-          <div
-            style={{
-              width: 28, height: 28, borderRadius: "50%",
-              border: `2px solid ${triggered ? theme.colors.textStrong : theme.colors.textFaint}`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 14, color: triggered ? theme.colors.textStrong : theme.colors.textFaint,
-              background: theme.colors.surface, transform: `rotate(${pullDistance * 3}deg)`,
-            }}
-          >
+        <div className="cf-pull" style={{ paddingTop: pullDistance - 30 }}>
+          <div className={`cf-pull-dot${triggered ? " is-ready" : ""}`} style={{ transform: `rotate(${pullDistance * 3}deg)` }}>
             ↻
           </div>
         </div>
@@ -71,245 +153,145 @@ export default function App() {
       <About open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       <Header
-        lastUpdated={lastUpdated} refreshing={refreshing} onRefresh={refresh}
+        refreshing={refreshing} onRefresh={refresh}
         mode={mode} onToggleTheme={toggleTheme} onAbout={() => setAboutOpen(true)}
-        searchQuery={searchQuery} onSearchChange={setSearchQuery}
+        onPlace={setPlace}
         onDetectState={(stateCode) => {
           // Auto-select local state if not already set
           if (!selectedState) selectState(stateCode);
         }}
       />
 
-      {/* All ribbons — same visual weight, same interaction */}
-      <TopicRibbon
-        enabledSources={enabledSources} toggleSource={toggleSource}
-        enableAllSources={enableAllSources} disableAllSources={disableAllSources}
-        sourceCounts={sourceCounts} selectedState={selectedState}
-        enabledCategories={enabledCategories} toggleCategory={toggleCategory}
-        categoryCounts={categoryCounts}
-        disabledSubSources={disabledSubSources} toggleSubSource={toggleSubSource}
-      />
+      {/* Briefing panel: sources/topics/sports, markets, today, filters */}
+      <div className={`cf-panel${panelOpen ? " is-open" : ""}`}>
+        {/* Phones: the panel folds into one row so the first story shows on the first screen. */}
+        <button className="cf-panel-toggle" aria-expanded={panelOpen} onClick={() => setPanelOpen((o) => !o)}>
+          <DisclosureIcon open={panelOpen} />
+          <span className="cf-panel-toggle-label">Markets, scores and filters</span>
+          {mutedKeywords.length > 0 && <span className="cf-panel-toggle-note">{mutedKeywords.length} muted</span>}
+        </button>
+        <TopicRibbon
+          enabledSources={enabledSources} toggleSource={toggleSource}
+          enableAllSources={enableAllSources} disableAllSources={disableAllSources}
+          sourceCounts={sourceCounts} selectedState={selectedState}
+          disabledSubSources={disabledSubSources}
+        />
+        <DataBars />
+        <TodayRibbon place={place} />
+        <FilterRibbon
+          mutedKeywords={mutedKeywords} onAddMuted={addMutedKeyword}
+          onRemoveMuted={removeMutedKeyword} onClearMuted={clearMutedKeywords}
+          selectedState={selectedState} onSelectState={selectState} onClearState={clearState}
+        />
+      </div>
 
-      <DataBars />
+      {/* Sticky toolbar */}
+      <div className={`cf-toolbar${tucked ? " is-tucked" : ""}`} ref={feedRef}>
+        <div className="cf-toolbar-inner">
+          <label className="cf-search">
+            <SearchIcon />
+            <input
+              ref={searchRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") { setSearchQuery(""); e.currentTarget.blur(); } }}
+              placeholder={narrow ? "Search" : "Search headlines"}
+              aria-label="Search headlines"
+            />
+            {searchQuery && (
+              <button className="cf-search-clear" onClick={() => setSearchQuery("")} aria-label="Clear search">
+                <CloseIcon />
+              </button>
+            )}
+          </label>
 
-      <TodayRibbon />
+          <div className="cf-toolbar-right">
+            <span className="cf-presets-top">{presets}</span>
+            <div className="cf-segmented" role="group" aria-label="Time window">
+              {[3, 12, 24].map((h) => (
+                <button key={h} className={hoursWindow === h ? "is-on" : ""} aria-pressed={hoursWindow === h}
+                  onClick={() => setBriefMode(h)}>
+                  {h}h
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <TopicRail
+          enabledCategories={enabledCategories} toggleCategory={toggleCategory} showAll={enableAllCats}
+          counts={topicCounts} disabledSubSources={disabledSubSources} toggleSubSource={toggleSubSource}
+          presets={presets}
+        />
+      </div>
 
-      <FilterRibbon
-        mutedKeywords={mutedKeywords} onAddMuted={addMutedKeyword}
-        onRemoveMuted={removeMutedKeyword} onClearMuted={clearMutedKeywords}
-        selectedState={selectedState} onSelectState={selectState} onClearState={clearState}
-      />
-
-      {/* Source degradation banner */}
       {degradedSources.length > 0 && (
-        <div style={{
-          maxWidth: 960, margin: "0 auto",
-          padding: `6px ${theme.spacing.lg}px`,
-          fontFamily: theme.fonts.mono, fontSize: 9,
-          color: "#FF8C00", letterSpacing: "0.03em",
-          borderBottom: `1px solid ${theme.colors.border}`,
-        }}>
-          {degradedSources.join(", ")} temporarily unavailable — other sources active
+        <div className="cf-notice" role="status">
+          {degradedSources.join(", ")} {degradedSources.length === 1 ? "is" : "are"} temporarily unavailable. Every other source is live.
         </div>
       )}
 
-      {/* Feed */}
-      <div style={{ maxWidth: 960, margin: "0 auto", padding: `0 ${theme.spacing.lg}px` }}>
-        <main style={{ paddingBottom: theme.spacing.xxl }}>
-          <div
-            ref={feedRef}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              padding: `${theme.spacing.sm}px 0`,
-              flexWrap: "wrap",
-            }}
-          >
-            <span style={{
-              fontFamily: theme.fonts.mono, fontSize: 10,
-              color: searchQuery ? theme.colors.textMuted : theme.colors.textFaint,
-              letterSpacing: "0.05em",
-            }}>
-              {searchQuery ? `${articles.length} results for "${searchQuery}"` : hoursWindow <= 3 ? "Recent" : hoursWindow <= 12 ? "Brief" : "Today's feed"}
-            </span>
-            {searchQuery && (
-              <button onClick={() => setSearchQuery("")} style={{
-                fontFamily: theme.fonts.mono, fontSize: 9, padding: "3px 8px",
-                background: "transparent", border: `1px solid ${theme.colors.border}`,
-                borderRadius: theme.radii.sm, color: theme.colors.textFaint,
-                cursor: "pointer", letterSpacing: "0.04em",
-              }}>
-                CLEAR
-              </button>
+      <main className="cf-main">
+        <TopStories stories={topStories} />
+        <div className="cf-feed-head">
+          <h2 className="cf-feed-title">
+            {searchQuery
+              ? <>{articles.length} {articles.length === 1 ? "result" : "results"} for “{searchQuery}”</>
+              : hoursWindow <= 3 ? "The last 3 hours" : hoursWindow <= 12 ? "The last 12 hours" : "The last 24 hours"}
+          </h2>
+          <p className="cf-feed-sub">
+            {searchQuery ? "Matching headlines, newest first." : "Every story, newest first."}
+            {lastUpdated && (
+              <>
+                {" "}
+                <button className="cf-updated" onClick={refresh} disabled={refreshing} title="Refresh now">
+                  {refreshing ? "Refreshing…" : `Updated ${timeAgo(lastUpdated.toISOString())}`}
+                </button>
+              </>
             )}
-            {!searchQuery && (
-              <div style={{ display: "flex", gap: 4, marginLeft: "auto", alignItems: "center" }}>
-                {/* Quick filter presets — always visible */}
-                {(() => {
-                  const politicsWords = ["trump", "biden", "election", "democrat", "republican", "congress", "senate", "partisan", "gop", "liberal", "conservative"];
-                  const familyWords = ["killed", "murder", "shooting", "stabbing", "assault", "rape", "abuse", "gunman", "massacre", "execution", "torture", "fentanyl", "overdose", "suicide", "bomb", "bombing", "terrorist", "hostage", "graphic", "explicit", "violence"];
-                  const politicsOn = mutedKeywords.some((kw) => politicsWords.includes(kw));
-                  const familyOn = mutedKeywords.some((kw) => familyWords.includes(kw));
-                  return (
-                    <>
-                      <button onClick={() => {
-                        if (politicsOn) politicsWords.forEach((kw) => removeMutedKeyword(kw));
-                        else politicsWords.forEach((kw) => addMutedKeyword(kw));
-                      }} style={{
-                        fontFamily: theme.fonts.mono, fontSize: 7, padding: "2px 6px",
-                        background: politicsOn ? "rgba(239,83,80,0.08)" : "transparent",
-                        border: `1px solid ${politicsOn ? "rgba(239,83,80,0.3)" : theme.colors.border}`,
-                        borderRadius: theme.radii.sm,
-                        color: politicsOn ? "#EF5350" : theme.colors.textGhost,
-                        cursor: "pointer", letterSpacing: "0.04em",
-                        transition: theme.transitions.fast,
-                      }}>
-                        {politicsOn ? "POLITICS \u2715" : "MUTE POLITICS"}
-                      </button>
-                      <button onClick={() => {
-                        if (familyOn) familyWords.forEach((kw) => removeMutedKeyword(kw));
-                        else familyWords.forEach((kw) => addMutedKeyword(kw));
-                      }} style={{
-                        fontFamily: theme.fonts.mono, fontSize: 7, padding: "2px 6px",
-                        background: familyOn ? "rgba(76,175,80,0.08)" : "transparent",
-                        border: `1px solid ${familyOn ? "rgba(76,175,80,0.3)" : theme.colors.border}`,
-                        borderRadius: theme.radii.sm,
-                        color: familyOn ? "#4CAF50" : theme.colors.textGhost,
-                        cursor: "pointer", letterSpacing: "0.04em",
-                        transition: theme.transitions.fast,
-                      }}>
-                        {familyOn ? "FAMILY \u2715" : "FAMILY MODE"}
-                      </button>
-                    </>
-                  );
-                })()}
-                <span style={{ width: 1, height: 10, background: theme.colors.border }} />
-                {[3, 12, 24].map((h) => (
-                  <button key={h} onClick={() => setBriefMode(h)} style={{
-                    fontFamily: theme.fonts.mono, fontSize: 8, padding: "2px 6px",
-                    background: hoursWindow === h ? "rgba(255,140,0,0.1)" : "transparent",
-                    border: `1px solid ${hoursWindow === h ? "rgba(255,140,0,0.3)" : theme.colors.border}`,
-                    borderRadius: theme.radii.sm,
-                    color: hoursWindow === h ? theme.colors.textStrong : theme.colors.textFaint,
-                    cursor: "pointer", letterSpacing: "0.04em",
-                  }}>
-                    {h === 3 ? "3H" : h === 12 ? "12H" : "24H"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          </p>
+        </div>
 
-          <FeedList articles={articles} loading={loading} error={error} onRetry={refresh} />
-
-          {hasMore && !loading && (
-            <div style={{ textAlign: "center", padding: `${theme.spacing.lg}px 0` }}>
-              <button
-                onClick={loadMore}
-                style={{
-                  fontFamily: theme.fonts.mono,
-                  fontSize: 9,
-                  letterSpacing: "0.06em",
-                  padding: "6px 20px",
-                  background: "transparent",
-                  border: `1px solid ${theme.colors.border}`,
-                  borderRadius: theme.radii.sm,
-                  color: theme.colors.textMuted,
-                  cursor: "pointer",
-                  transition: theme.transitions.fast,
-                }}
-              >
-                LOAD EARLIER
-              </button>
+        <FeedList
+          articles={articles} loading={loading} error={error} onRetry={refresh} hoursWindow={hoursWindow}
+          more={hasMore && !loading ? (
+            <div className="cf-more">
+              <button className="cf-btn" onClick={loadMore}>Load earlier stories</button>
             </div>
-          )}
-        </main>
-      </div>
+          ) : null}
+        />
+      </main>
 
-      <footer style={{
-        maxWidth: 960, margin: "0 auto",
-        padding: `${theme.spacing.lg}px ${theme.spacing.lg}px ${theme.spacing.xxl}px`,
-      }}>
-        <div style={{ width: 40, height: 1, background: theme.colors.border, marginBottom: 16 }} />
-        <p style={{
-          fontFamily: theme.fonts.mono, fontSize: 10, color: theme.colors.textFaint,
-          letterSpacing: "0.05em", marginBottom: 4,
-        }}>
-          Sources: Reuters · AP News · BBC · NPR · The Hill · PBS · CSM · Bloomberg · DW · France 24 · Ars Technica · MIT Tech Review · Nature · Phys.org · STAT News · KFF Health · FRED · SEC · BLS · Treasury · Fed{selectedState ? ` · Local ${selectedState}` : ""}
-        </p>
-        <p style={{
-          fontFamily: theme.fonts.mono, fontSize: 10, color: theme.colors.textGhost,
-          letterSpacing: "0.03em", marginBottom: 14,
-        }}>
-          Auto-refreshes every 5 min · Opinion content filtered out ·{" "}
-          <a href="/api/reader" target="_blank" rel="noopener noreferrer"
-            style={{ color: theme.colors.textFaint, textDecoration: "underline", textUnderlineOffset: 2 }}>
-            Reader mode
-          </a>
-        </p>
-        {/* Daily digest signup */}
-        <DigestSignup />
-
-        <p style={{
-          fontFamily: theme.fonts.serif, fontSize: 12, color: theme.colors.textFaint,
-          lineHeight: 1.5, marginBottom: 12,
-        }}>
-          Clean Feed believes clarity should be free.{" "}
-          <a href="https://buymeacoffee.com/lhwebb" target="_blank" rel="noopener noreferrer"
-            style={{ color: theme.colors.textMuted, textDecoration: "underline", textUnderlineOffset: 2 }}>
-            Support our work
-          </a>
-        </p>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <button
-            onClick={() => {
-              const text = "I switched to Clean Feed — chronological news from Reuters, AP, BBC & NPR. No algorithms, no rage. https://thecleanfeed.app";
-              if (navigator.share) {
-                navigator.share({ title: "Clean Feed", text, url: "https://thecleanfeed.app" }).catch(() => {});
-              } else {
-                navigator.clipboard.writeText(text).then(() => {
-                  const el = document.getElementById("share-toast");
-                  if (el) { el.style.opacity = 1; setTimeout(() => { el.style.opacity = 0; }, 1500); }
-                });
-              }
-            }}
-            style={{
-              fontFamily: theme.fonts.mono, fontSize: 9, letterSpacing: "0.06em",
-              padding: "5px 12px", background: "transparent",
-              border: `1px solid ${theme.colors.border}`, borderRadius: theme.radii.sm,
-              color: theme.colors.textMuted, cursor: "pointer", transition: theme.transitions.fast,
-            }}
-          >
-            SHARE CLEAN FEED
-          </button>
-          <span id="share-toast" style={{
-            fontFamily: theme.fonts.mono, fontSize: 9, color: theme.colors.textFaint,
-            opacity: 0, transition: "opacity 0.3s ease",
-          }}>
-            Copied!
-          </span>
+      <footer className="cf-footer">
+        <div className="cf-footer-inner">
+          <div className="cf-footer-col cf-footer-pledge">
+            <p className="cf-footer-wordmark">Clean Feed</p>
+            <p className="cf-footer-lede">No ads, no algorithm, no account. Everyone sees the same feed, in the order it was published.</p>
+            <p className="cf-footer-small">
+              Refreshes every 5 minutes. Opinion pieces are filtered out.{" "}
+              <a href="/api/reader" target="_blank" rel="noopener noreferrer">Reader mode</a>
+              {" · "}
+              <a href="/day">Past days</a>
+              {" · "}
+              <a href="/embed/code">Put this on your site</a>
+            </p>
+          </div>
+          <div className="cf-footer-col">
+            <DigestSignup />
+          </div>
+        </div>
+        <div className="cf-footer-inner cf-footer-base">
+          <p className="cf-footer-sources">
+            Reuters, AP News, BBC, NPR, The Hill, PBS, CSM, Bloomberg, DW, France 24, Ars Technica, MIT Tech Review, Nature, Phys.org, STAT News, KFF Health, FRED, SEC, BLS, Treasury, Fed{selectedState ? `, Local ${selectedState}` : ""}
+          </p>
+          <div className="cf-footer-actions">
+            <a className="cf-btn cf-btn-quiet" href="https://buymeacoffee.com/lhwebb" target="_blank" rel="noopener noreferrer">Support Clean Feed</a>
+            <button className="cf-btn cf-btn-quiet" onClick={share}>Share Clean Feed</button>
+            <span className="cf-share-note" aria-live="polite">{shareNote}</span>
+          </div>
         </div>
       </footer>
 
-      <style>{`
-        @import url('${theme.fontImport}');
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { background: ${theme.colors.bg}; transition: background 0.3s ease; }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: ${theme.colors.textGhost}; border-radius: 2px; }
-        a { text-decoration: none; color: inherit; }
-        .source-filter-row::-webkit-scrollbar { display: none; }
-        @media (max-width: 700px) {
-          .ribbon-label { font-size: 9px !important; padding: 5px 0 5px 12px !important; }
-          .ribbon-label span { font-size: 8px !important; }
-          .ribbon-count { font-size: 9px !important; }
-          .ribbon-dropdown { padding-left: 12px !important; }
-          .ribbon-dropdown button { font-size: 9px !important; padding: 3px 8px !important; }
-          .ribbon-dropdown span { font-size: 8px !important; }
-        }
-      `}</style>
       <InstallPrompt />
     </div>
   );

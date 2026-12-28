@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../hooks/useTheme";
-import { SOURCES, CATEGORIES, CATEGORY_SUBSOURCES, ALL_SUBSOURCE_NAMES, getSourceColor, SOURCE_COLOR_MAP } from "../utils/sources";
+import { DisclosureIcon } from "./Icons";
+import { WanderCard } from "./WanderCard";
+import { SOURCES, ALL_SUBSOURCE_NAMES, getSourceColor } from "../utils/sources";
 import { resolveState, US_STATES, LOCAL_COLOR } from "../utils/stateSources";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
@@ -25,16 +27,15 @@ export function SourceRibbon({
 
   return (
     <div style={{
-      maxWidth: 960, margin: "0 auto",
-      borderBottom: `1px solid ${theme.colors.border}`,
+            borderBottom: `1px solid ${theme.colors.border}`,
     }}>
       <div style={{
         display: "flex", alignItems: "center", gap: 5,
         padding: `3px ${theme.spacing.lg}px`,
         overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch",
-        minHeight: 26,
+        minHeight: 44,
       }}>
-        <span style={lblStyle(theme)}>SOURCES</span>
+        <span style={lblStyle(theme)}>Sources</span>
         {allSources.map((s) => {
           const on = enabledSources.has(s.name);
           return (
@@ -54,14 +55,24 @@ export function SourceRibbon({
   );
 }
 
+// "Halftime" while live, "Final" (plus the day if it wasn't today), or the local kickoff time.
+function gameStatus(g) {
+  if (g.isLive) return g.statusDetail || "Live";
+  const d = new Date(g.startTime);
+  if (isNaN(d)) return g.statusDetail || "";
+  const today = new Date().toDateString() === d.toDateString();
+  const day = d.toLocaleDateString("en-US", { weekday: "short" });
+  if (g.isComplete) return today ? "Final" : `Final, ${day}`;
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", " am").replace(" PM", " pm");
+  return today ? time : `${day} ${time}`;
+}
+
 export function TopicRibbon({
   enabledSources, toggleSource, enableAllSources, disableAllSources, sourceCounts, selectedState,
-  enabledCategories, toggleCategory, categoryCounts,
-  disabledSubSources, toggleSubSource,
+  disabledSubSources,
 }) {
   const { theme } = useTheme();
-  const [openSection, setOpenSection] = useState(null); // "sources" | "topics" | "scores" | null
-  const [expandedSub, setExpandedSub] = useState(null);
+  const [openSection, setOpenSection] = useState(null); // "sources" | "scores" | null (topics live in the toolbar rail)
   const [expandedLeague, setExpandedLeague] = useState(null);
   const [scores, setScores] = useState(null);
 
@@ -76,7 +87,6 @@ export function TopicRibbon({
   const activeSubSourceCount = ALL_SUBSOURCE_NAMES.filter((n) => !disabledSubSources?.has(n)).length;
   const totalActiveSourceCount = activeSourceCount + activeSubSourceCount;
   const totalSourceCount = allSources.length + ALL_SUBSOURCE_NAMES.length;
-  const activeTopicCount = enabledCategories === null ? CATEGORIES.length : CATEGORIES.filter((c) => enabledCategories.has(c.key)).length;
 
   // Fetch scores
   useEffect(() => {
@@ -94,68 +104,68 @@ export function TopicRibbon({
     return () => { c = true; clearInterval(i); };
   }, []);
 
+  // This week only: anything live, finals from the last 3 days, games in the next 4.
+  // Live first, then upcoming soonest, then the most recent finals.
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const inWeek = (g) => {
+    if (g.isLive) return true;
+    const t = new Date(g.startTime).getTime();
+    if (isNaN(t)) return true;
+    return g.isComplete ? t >= now - 3 * DAY : t <= now + 4 * DAY && t >= now - DAY;
+  };
+  const rank = (g) => (g.isLive ? 0 : g.isComplete ? 2 : 1);
   const gamesByLeague = {};
-  for (const g of (scores?.games || [])) {
+  for (const g of (scores?.games || []).filter(inWeek)) {
     if (!gamesByLeague[g.league]) gamesByLeague[g.league] = [];
     gamesByLeague[g.league].push(g);
   }
-  const hasScores = scores?.games?.length > 0;
+  for (const list of Object.values(gamesByLeague)) {
+    list.sort((a, b) => {
+      const r = rank(a) - rank(b);
+      if (r) return r;
+      const ta = new Date(a.startTime).getTime(), tb = new Date(b.startTime).getTime();
+      return a.isComplete ? tb - ta : ta - tb;
+    });
+  }
+  const hasScores = Object.keys(gamesByLeague).length > 0;
 
   function toggle(section) {
     setOpenSection(openSection === section ? null : section);
     if (section !== "scores") setExpandedLeague(null);
   }
 
-  const arrowStyle = (isOpen) => ({
-    fontSize: 7,
-    transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-    transition: theme.transitions.fast,
-  });
 
   return (
     <div style={{
-      maxWidth: 960, margin: "0 auto",
-      borderBottom: `1px solid ${theme.colors.border}`,
+            borderBottom: `1px solid ${theme.colors.border}`,
     }}>
       {/* Main ribbon — labels only, slightly larger than bottom ribbons */}
       <div style={{
         display: "flex", alignItems: "center", gap: 0,
-        minHeight: 28,
+        minHeight: 44,
       }}>
-        <button className="ribbon-label" onClick={() => toggle("sources")} style={{
-          ...lblStyle(theme), fontSize: 10, background: "none", border: "none", cursor: "pointer",
+        <button className="ribbon-label" onClick={() => toggle("sources")} aria-expanded={openSection === "sources"} style={{
+          ...lblStyle(theme), fontSize: 12, background: "none", border: "none", cursor: "pointer",
           padding: `3px 8px 3px ${theme.spacing.lg}px`, display: "inline-flex", alignItems: "center", gap: 5,
         }}>
-          <span style={arrowStyle(openSection === "sources")}>▸</span>
-          SOURCES
-          <span className="ribbon-count" style={{ fontSize: 9, fontWeight: 400, color: theme.colors.textFaint }}>
+          <DisclosureIcon open={openSection === "sources"} />
+          Sources
+          <span className="ribbon-count" style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
             {totalActiveSourceCount}/{totalSourceCount}
-          </span>
-        </button>
-
-        <span style={{ width: 1, height: 14, background: theme.colors.border, flexShrink: 0, margin: "0 4px" }} />
-
-        <button className="ribbon-label" onClick={() => toggle("topics")} style={{
-          ...lblStyle(theme), fontSize: 10, background: "none", border: "none", cursor: "pointer",
-          padding: "3px 12px", display: "inline-flex", alignItems: "center", gap: 5,
-        }}>
-          <span style={arrowStyle(openSection === "topics")}>▸</span>
-          TOPICS
-          <span className="ribbon-count" style={{ fontSize: 9, fontWeight: 400, color: theme.colors.textFaint }}>
-            {activeTopicCount}/{CATEGORIES.length}
           </span>
         </button>
 
         {hasScores && (
           <>
             <span style={{ width: 1, height: 14, background: theme.colors.border, flexShrink: 0, margin: "0 4px" }} />
-            <button className="ribbon-label" onClick={() => toggle("scores")} style={{
-              ...lblStyle(theme), fontSize: 10, background: "none", border: "none", cursor: "pointer",
+            <button className="ribbon-label" onClick={() => toggle("scores")} aria-expanded={openSection === "scores"} style={{
+              ...lblStyle(theme), fontSize: 12, background: "none", border: "none", cursor: "pointer",
               padding: "3px 12px", display: "inline-flex", alignItems: "center", gap: 5,
             }}>
-              <span style={arrowStyle(openSection === "scores")}>▸</span>
-              SPORTS
-              <span className="ribbon-count" style={{ fontSize: 9, fontWeight: 400, color: theme.colors.textFaint }}>
+              <DisclosureIcon open={openSection === "scores"} />
+              Sports
+              <span className="ribbon-count" style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
                 {Object.keys(gamesByLeague).length}
               </span>
             </button>
@@ -166,143 +176,66 @@ export function TopicRibbon({
       {/* SOURCES dropdown */}
       {openSection === "sources" && (
         <div className="ribbon-dropdown" style={{
-          display: "flex", alignItems: "center", gap: 5,
-          padding: `3px ${theme.spacing.lg}px 5px`,
+          display: "flex", alignItems: "center", gap: 8,
+          padding: `10px ${theme.spacing.lg}px 14px`,
           borderTop: `1px solid ${theme.colors.border}`,
           overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch",
         }}>
           {allSources.map((s) => {
             const on = enabledSources.has(s.name);
             return (
-              <button key={s.key} onClick={() => toggleSource(s.name)} style={{
-                ...pillBase(theme),
-                border: on ? `1px solid ${s.color}50` : `1px solid ${theme.colors.border}`,
-                background: on ? s.color + "15" : "transparent",
-                color: on ? s.color : theme.colors.textFaint,
-                opacity: on ? 1 : 0.5,
-              }}>
-                {s.name}
+              <button key={s.key} onClick={() => toggleSource(s.name)} aria-pressed={on}
+                className={`cf-outlet${on ? " is-on" : ""}`} style={{ "--src": s.color }}>
+                <span className="cf-outlet-dot" aria-hidden="true" />{s.name}
+                {sourceCounts?.[s.name] ? <span className="cf-tab-n">{sourceCounts[s.name]}</span> : null}
               </button>
             );
           })}
         </div>
       )}
 
-      {/* TOPICS dropdown — horizontal scroll */}
-      {openSection === "topics" && (
-        <div className="ribbon-dropdown" style={{
-          display: "flex", alignItems: "center", gap: 5,
-          padding: `3px ${theme.spacing.lg}px 5px`,
-          borderTop: `1px solid ${theme.colors.border}`,
-          overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch",
-        }}>
-          {CATEGORIES.map((cat) => {
-            const on = enabledCategories !== null && enabledCategories.has(cat.key);
-            const count = categoryCounts[cat.key] || 0;
-            const hasSubs = !!CATEGORY_SUBSOURCES[cat.key];
-            const isSubOpen = expandedSub === cat.key;
-            return (
-              <span key={cat.key} style={{ display: "inline-flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
-                <button onClick={() => toggleCategory(cat.key)} style={{
-                  ...pillBase(theme),
-                  border: on ? "1px solid rgba(255,140,0,0.3)" : `1px solid ${theme.colors.border}`,
-                  background: on ? "rgba(255,140,0,0.1)" : "transparent",
-                  color: on ? theme.colors.textStrong : theme.colors.textFaint,
-                  opacity: on ? 1 : 0.5,
-                }}>
-                  {cat.label}
-                  {count > 0 && <span style={{ marginLeft: 3, opacity: 0.5, fontSize: 8 }}>{count}</span>}
-                </button>
-                {hasSubs && on && (
-                  <button onClick={(e) => { e.stopPropagation(); setExpandedSub(isSubOpen ? null : cat.key); }} style={{
-                    background: "none", border: "none", cursor: "pointer", padding: "1px 2px",
-                    fontSize: 7, color: theme.colors.textFaint,
-                    opacity: isSubOpen ? 0.9 : 0.4,
-                    transform: isSubOpen ? "rotate(90deg)" : "rotate(0deg)",
-                    transition: theme.transitions.fast,
-                  }}>▸</button>
-                )}
-                {hasSubs && on && isSubOpen && CATEGORY_SUBSOURCES[cat.key].map((sub) => {
-                  const subOn = !disabledSubSources?.has(sub.name);
-                  return (
-                    <button key={sub.name} onClick={(e) => { e.stopPropagation(); toggleSubSource?.(sub.name); }} style={{
-                      ...pillBase(theme), fontSize: 8, padding: "1px 6px",
-                      border: subOn ? `1px solid ${sub.color}50` : `1px solid ${theme.colors.border}`,
-                      background: subOn ? sub.color + "18" : "transparent",
-                      color: subOn ? sub.color : theme.colors.textFaint,
-                      opacity: subOn ? 1 : 0.4,
-                    }}>
-                      {sub.short || sub.name}
-                    </button>
-                  );
-                })}
-              </span>
-            );
-          })}
-        </div>
-      )}
-
-      {/* SPORTS dropdown — league pills, click one to expand games */}
+      {/* SPORTS dropdown: league chips, then this week's games as a horizontal row */}
       {openSection === "scores" && hasScores && (
-        <div className="ribbon-dropdown" style={{
-          padding: `3px ${theme.spacing.lg}px 5px`,
-          borderTop: `1px solid ${theme.colors.border}`,
-        }}>
-          <div style={{
-            display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center",
-            marginBottom: expandedLeague ? 4 : 0,
-          }}>
+        <div className="ribbon-dropdown cf-sports">
+          <div className="cf-sports-leagues">
             {Object.entries(gamesByLeague).map(([league, games]) => {
               const liveCount = games.filter((g) => g.isLive).length;
               const isExp = expandedLeague === league;
-              const lc = leagueColor(league, theme.colors.textFaint);
               return (
-                <button key={league} onClick={() => setExpandedLeague(isExp ? null : league)} style={{
-                  ...pillBase(theme), fontSize: 8,
-                  border: `1px solid ${isExp ? lc + "60" : theme.colors.border}`,
-                  background: isExp ? lc + "15" : "transparent",
-                  color: isExp ? lc : theme.colors.textMuted,
-                  display: "inline-flex", alignItems: "center", gap: 3,
-                }}>
-                  {league}
-                  {liveCount > 0 && <span style={{ fontSize: 6, color: "#4CAF50", fontWeight: 700 }}>LIVE</span>}
+                <button key={league} onClick={() => setExpandedLeague(isExp ? null : league)} aria-pressed={isExp}
+                  className={`cf-outlet${isExp ? " is-on" : ""}`} style={{ "--src": leagueColor(league, theme.colors.textFaint) }}>
+                  <span className="cf-outlet-dot" aria-hidden="true" />{league}
+                  <span className="cf-tab-n">{games.length}</span>
+                  {liveCount > 0 && <span className="cf-game-live">{liveCount} live</span>}
                 </button>
               );
             })}
           </div>
           {expandedLeague && gamesByLeague[expandedLeague] && (
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
-              {gamesByLeague[expandedLeague].map((g) => (
+            <div className="cf-games" role="list" aria-label={`${expandedLeague} games this week`}>
+              {gamesByLeague[expandedLeague].map((g) =>
                 g.type === "golf" ? (
-                  <div key={g.id} style={{
-                    fontFamily: theme.fonts.mono, fontSize: 9,
-                    display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", width: "100%",
-                  }}>
-                    <span style={{ color: theme.colors.textStrong, fontWeight: 700, fontSize: 10 }}>{g.eventName}</span>
-                    <span style={{ fontSize: 7, color: g.isLive ? "#4CAF50" : theme.colors.textGhost, fontWeight: g.isLive ? 700 : 400 }}>
-                      {g.isLive ? "LIVE" : g.isComplete ? "FINAL" : g.statusDetail}
-                    </span>
-                    {(g.leaderboard || []).map((p, i) => (
-                      <span key={i} style={{ color: i < 3 ? theme.colors.textStrong : theme.colors.textMuted, fontWeight: i < 3 ? 700 : 400 }}>
-                        {i + 1}. {p.name} ({p.score})
-                      </span>
+                  <div key={g.id} role="listitem" className="cf-game cf-game-golf">
+                    <div className="cf-game-event">{g.eventName}</div>
+                    {(g.leaderboard || []).slice(0, 5).map((pl, i) => (
+                      <div key={i} className={`cf-game-row${i === 0 ? " is-winner" : ""}`}>
+                        <span className="cf-game-team">{i + 1}. {pl.name}</span><span className="cf-game-score">{pl.score}</span>
+                      </div>
                     ))}
+                    <div className={`cf-game-status${g.isLive ? " is-live" : ""}`}>{gameStatus(g)}</div>
                   </div>
                 ) : (
-                  <span key={g.id} style={{
-                    fontFamily: theme.fonts.mono, fontSize: 9, color: theme.colors.textMuted,
-                    display: "inline-flex", alignItems: "center", gap: 3,
-                    padding: "1px 6px", background: g.isLive ? "#4CAF50" + "0C" : "transparent", borderRadius: 2,
-                  }}>
-                    <span style={{ fontWeight: g.away.winner ? 700 : 400, color: g.away.winner ? theme.colors.textStrong : undefined }}>{g.away.abbrev}</span>
-                    <span style={{ color: theme.colors.textGhost }}>{g.away.score != null ? g.away.score : ""}-{g.home.score != null ? g.home.score : ""}</span>
-                    <span style={{ fontWeight: g.home.winner ? 700 : 400, color: g.home.winner ? theme.colors.textStrong : undefined }}>{g.home.abbrev}</span>
-                    <span style={{ fontSize: 7, color: g.isLive ? "#4CAF50" : theme.colors.textGhost, fontWeight: g.isLive ? 700 : 400 }}>
-                      {g.isLive ? "LIVE" : g.isComplete ? "F" : g.statusDetail}
-                    </span>
-                  </span>
+                  <div key={g.id} role="listitem" className={`cf-game${g.isLive ? " is-live" : ""}`}>
+                    {[g.away, g.home].map((t, i) => (
+                      <div key={i} className={`cf-game-row${t.winner ? " is-winner" : ""}`} title={t.name}>
+                        <span className="cf-game-team">{t.abbrev}</span>
+                        <span className="cf-game-score">{g.isLive || g.isComplete ? t.score ?? "" : ""}</span>
+                      </div>
+                    ))}
+                    <div className={`cf-game-status${g.isLive ? " is-live" : ""}`}>{gameStatus(g)}</div>
+                  </div>
                 )
-              ))}
+              )}
             </div>
           )}
         </div>
@@ -350,22 +283,17 @@ export function FilterRibbon({
 
   return (
     <div style={{
-      maxWidth: 960, margin: "0 auto",
-      borderBottom: `1px solid ${theme.colors.border}`,
+            borderBottom: `1px solid ${theme.colors.border}`,
     }}>
       {/* Collapsed bar */}
       <button className="ribbon-label" onClick={() => setOpen(!open)} style={{
         ...lblStyle(theme), background: "none", border: "none", cursor: "pointer",
         display: "flex", alignItems: "center", gap: 6, width: "100%",
-        padding: `3px ${theme.spacing.lg}px`, textAlign: "left", minHeight: 26,
+        padding: `3px ${theme.spacing.lg}px`, textAlign: "left", minHeight: 44,
       }}>
-        <span style={{
-          fontSize: 7,
-          transform: open ? "rotate(90deg)" : "rotate(0deg)",
-          transition: theme.transitions.fast,
-        }}>▸</span>
-        FILTERS
-        <span style={{ fontSize: 8, fontWeight: 400, color: theme.colors.textFaint }}>
+        <DisclosureIcon open={open} />
+        Filters
+        <span style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
           {summary}
         </span>
       </button>
@@ -374,20 +302,20 @@ export function FilterRibbon({
       {open && (
         <div className="ribbon-dropdown" style={{
           display: "flex", alignItems: "center", gap: 6,
-          padding: `3px ${theme.spacing.lg}px 5px`,
+          padding: `10px ${theme.spacing.lg}px 14px`,
           borderTop: `1px solid ${theme.colors.border}`,
           overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch",
         }}>
           {/* LOCAL */}
-          <span style={{ ...lblStyle(theme), color: LOCAL_COLOR }}>LOCAL</span>
+          <span style={{ ...lblStyle(theme), color: LOCAL_COLOR }}>Local</span>
           {!selectedState ? (
             <form onSubmit={handleState} style={{ flexShrink: 0 }}>
               <input type="text" value={stateInput} onChange={(e) => setStateInput(e.target.value)}
-                placeholder="+ state" style={inputStyle(theme, LOCAL_COLOR + "30")} />
+                placeholder="Add a state" style={inputStyle(theme, LOCAL_COLOR + "30")} />
             </form>
           ) : (
             <button onClick={onClearState} title="Remove" style={{
-              ...pillBase(theme), fontSize: 8, padding: "2px 6px",
+              ...pillBase(theme), padding: "5px 12px",
               background: LOCAL_COLOR + "12", border: `1px solid ${LOCAL_COLOR}40`, color: LOCAL_COLOR,
             }}>
               {US_STATES[selectedState]} ({selectedState}) <span style={{ opacity: 0.5, marginLeft: 2 }}>×</span>
@@ -397,10 +325,10 @@ export function FilterRibbon({
           <span style={{ width: 1, height: 12, background: theme.colors.border, flexShrink: 0 }} />
 
           {/* MUTE */}
-          <span style={lblStyle(theme)}>MUTE</span>
+          <span style={lblStyle(theme)}>Mute</span>
           <form onSubmit={handleMute} style={{ flexShrink: 0 }}>
             <input type="text" value={muteInput} onChange={(e) => setMuteInput(e.target.value)}
-              placeholder="+ keyword" style={inputStyle(theme)} />
+              placeholder="Mute a word" style={inputStyle(theme)} />
           </form>
           {/* Quick presets */}
           {/* Quick presets — toggle on/off */}
@@ -415,30 +343,30 @@ export function FilterRibbon({
                   if (politicsOn) { politicsWords.forEach((kw) => onRemoveMuted(kw)); }
                   else { politicsWords.forEach((kw) => onAddMuted(kw)); }
                 }} style={{
-                  ...pillBase(theme), fontSize: 7, padding: "2px 6px",
+                  ...pillBase(theme), padding: "5px 12px",
                   background: politicsOn ? "rgba(239,83,80,0.08)" : "transparent",
                   border: `1px solid ${politicsOn ? "rgba(239,83,80,0.3)" : theme.colors.border}`,
-                  color: politicsOn ? "#EF5350" : theme.colors.textFaint, letterSpacing: "0.04em",
+                  color: politicsOn ? "var(--down)" : theme.colors.textFaint, letterSpacing: "0",
                 }}>
-                  {politicsOn ? "POLITICS MUTED ×" : "MUTE POLITICS"}
+                  {politicsOn ? "Politics muted ×" : "Mute politics"}
                 </button>
                 <button onClick={() => {
                   if (familyOn) { familyWords.forEach((kw) => onRemoveMuted(kw)); }
                   else { familyWords.forEach((kw) => onAddMuted(kw)); }
                 }} style={{
-                  ...pillBase(theme), fontSize: 7, padding: "2px 6px",
+                  ...pillBase(theme), padding: "5px 12px",
                   background: familyOn ? "rgba(76,175,80,0.08)" : "transparent",
                   border: `1px solid ${familyOn ? "rgba(76,175,80,0.3)" : theme.colors.border}`,
-                  color: familyOn ? "#4CAF50" : theme.colors.textFaint, letterSpacing: "0.04em",
+                  color: familyOn ? "var(--up)" : theme.colors.textFaint, letterSpacing: "0",
                 }}>
-                  {familyOn ? "FAMILY MODE ON ×" : "FAMILY MODE"}
+                  {familyOn ? "Family mode on ×" : "Family mode"}
                 </button>
               </>
             );
           })()}
           {mutedKeywords.map((kw) => (
             <button key={kw} onClick={() => onRemoveMuted(kw)} title="Unmute" style={{
-              ...pillBase(theme), fontSize: 8, padding: "2px 6px",
+              ...pillBase(theme), padding: "5px 12px",
               background: theme.colors.error + "12", border: `1px solid ${theme.colors.error}40`, color: theme.colors.error,
             }}>
               {kw} <span style={{ opacity: 0.5, marginLeft: 2 }}>×</span>
@@ -446,9 +374,9 @@ export function FilterRibbon({
           ))}
           {mutedKeywords.length > 0 && (
             <button onClick={onClearMuted} style={{
-              ...pillBase(theme), fontSize: 7, padding: "2px 6px",
+              ...pillBase(theme), padding: "5px 12px",
               background: "transparent", border: `1px solid ${theme.colors.border}`, color: theme.colors.textGhost,
-            }}>CLEAR</button>
+            }}>Clear</button>
           )}
         </div>
       )}
@@ -456,7 +384,10 @@ export function FilterRibbon({
   );
 }
 
-export function TodayRibbon() {
+// Middle dot separator, built from its code point.
+const SEP = ` ${String.fromCharCode(0xb7)} `;
+
+export function TodayRibbon({ place = "" }) {
   const { theme } = useTheme();
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
@@ -494,28 +425,26 @@ export function TodayRibbon() {
   }
 
   return (
-    <div style={{
-      maxWidth: 960, margin: "0 auto",
-      borderBottom: `1px solid ${theme.colors.border}`,
+    <div className="cf-today-row" style={{
+            borderBottom: `1px solid ${theme.colors.border}`,
     }}>
       <button className="ribbon-label" onClick={() => setOpen(!open)} style={{
         ...lblStyle(theme), background: "none", border: "none", cursor: "pointer",
         display: "flex", alignItems: "center", gap: 6, width: "100%",
-        padding: `3px ${theme.spacing.lg}px`, textAlign: "left", minHeight: 26,
+        padding: `3px ${theme.spacing.lg}px`, textAlign: "left", minHeight: 44,
       }}>
+        <DisclosureIcon open={open} />
+        Today
         <span style={{
-          fontSize: 7,
-          transform: open ? "rotate(90deg)" : "rotate(0deg)",
-          transition: theme.transitions.fast,
-        }}>▸</span>
-        TODAY
-        <span style={{
-          fontFamily: theme.fonts.mono, fontSize: 9,
+          fontFamily: theme.fonts.mono, fontSize: 12,
           color: theme.colors.textFaint,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           flex: 1, minWidth: 0,
         }}>
-          {previews.join(" \u00B7 ")}
+          {/* Phones show the place after the date; desktop shows it in the weather pill. */}
+          {previews[0]}
+          {place && <span className="cf-today-place">{SEP}{place}</span>}
+          {previews.length > 1 ? SEP + previews.slice(1).join(SEP) : ""}
         </span>
       </button>
 
@@ -527,10 +456,10 @@ export function TodayRibbon() {
         }}>
           {/* Date + Sun + Moon */}
           <div style={{
-            fontFamily: theme.fonts.mono, fontSize: 9,
+            fontFamily: theme.fonts.mono, fontSize: 12,
             display: "flex", gap: 12, flexWrap: "wrap", color: theme.colors.textMuted,
           }}>
-            <span style={{ color: theme.colors.textStrong, fontWeight: 700 }}>{date.full}</span>
+            <span style={{ color: theme.colors.textStrong, fontWeight: 600 }}>{date.full}</span>
             {sun && <span>{"\u2600\uFE0E"} Sunrise {sun.sunrise}</span>}
             {sun && <span>{"\u263E"} Sunset {sun.sunset}</span>}
             {moon && <span>{moon}</span>}
@@ -539,16 +468,16 @@ export function TodayRibbon() {
           {/* Calendar events */}
           {calendar.length > 0 && (
             <div style={{
-              fontFamily: theme.fonts.mono, fontSize: 9,
+              fontFamily: theme.fonts.mono, fontSize: 12,
               display: "flex", gap: 8, flexWrap: "wrap",
             }}>
               {calendar.map((e, i) => (
                 <span key={i} style={{
-                  padding: "1px 6px", borderRadius: 3,
-                  background: e.type === "fomc" ? "rgba(255,140,0,0.08)" : "rgba(100,100,255,0.08)",
-                  border: `1px solid ${e.type === "fomc" ? "rgba(255,140,0,0.3)" : "rgba(100,100,255,0.2)"}`,
-                  color: e.type === "fomc" ? "#FF8C00" : theme.colors.textMuted,
-                  fontSize: 8, fontWeight: 600,
+                  padding: "4px 10px", borderRadius: 3,
+                  background: e.type === "fomc" ? "var(--accent-soft)" : "rgba(100,100,255,0.08)",
+                  border: `1px solid ${e.type === "fomc" ? "var(--accent-line)" : "rgba(100,100,255,0.2)"}`,
+                  color: e.type === "fomc" ? "var(--accent)" : theme.colors.textMuted,
+                  fontSize: 12, fontWeight: 600,
                 }}>
                   {e.text}
                 </span>
@@ -556,116 +485,43 @@ export function TodayRibbon() {
             </div>
           )}
 
-          {/* Digest + Breaking — two-column layout */}
-          {(data.digest?.length > 0 || data.breaking?.length > 0) && (
-            <div style={{ display: "flex", gap: 20 }}>
-              {/* Left: Today's Top Stories */}
-              {data.digest?.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
-                  <span style={{
-                    fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-                    color: "#FF8C00", letterSpacing: "0.06em", textTransform: "uppercase",
-                  }}>TODAY'S TOP STORIES</span>
-                  {data.digest.slice(0, 3).map((d, i) => (
-                    <div key={i} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <a href={d.link} target="_blank" rel="noopener noreferrer"
-                        style={{
-                          fontFamily: theme.fonts.serif, fontSize: 11, lineHeight: 1.4,
-                          color: theme.colors.text, textDecoration: "none",
-                          display: "flex", alignItems: "baseline", gap: 5,
-                        }}>
-                        <span style={{
-                          fontFamily: theme.fonts.mono, fontSize: 7, color: "#FF8C00",
-                          fontWeight: 700, flexShrink: 0,
-                        }}>{d.sourceCount}+</span>
-                        <span style={{ borderBottom: `1px solid ${theme.colors.border}` }}>{d.title}</span>
-                      </a>
-                      {d.sourceLinks?.length > 1 && (
-                        <div style={{ display: "flex", gap: 4, paddingLeft: 16, flexWrap: "wrap" }}>
-                          {d.sourceLinks.map((sl) => {
-                            const sc = SOURCE_COLOR_MAP[sl.source] || theme.colors.textMuted;
-                            return (
-                              <a key={sl.source} href={sl.link} target="_blank" rel="noopener noreferrer"
-                                style={{
-                                  fontFamily: theme.fonts.mono, fontSize: 7,
-                                  color: sc, textDecoration: "none",
-                                  padding: "1px 4px",
-                                  border: `1px solid ${sc}40`,
-                                  borderRadius: 3,
-                                }}>
-                                {sl.source} →
-                              </a>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+          {/* Something different: one long read a day, and Wikipedia's featured article.
+              (Top stories moved out of this panel: they are pinned above the feed.) */}
+          {(data.worth || data.featured) && (
+            <div className="cf-discover">
+              {data.worth && (
+                <a className="cf-discover-item" href={data.worth.link} target="_blank" rel="noopener noreferrer">
+                  <span className="cf-discover-label">Worth your time{SEP}{data.worth.source}</span>
+                  <span className="cf-discover-title">{data.worth.title}</span>
+                  {data.worth.description && <span className="cf-discover-text">{data.worth.description}</span>}
+                </a>
               )}
-
-              {/* Right: Breaking — only shown when there are breaking stories */}
-              {data.breaking?.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
-                <span style={{
-                  fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-                  color: "#EF5350",
-                  letterSpacing: "0.06em", textTransform: "uppercase",
-                }}>BREAKING</span>
-                {data.breaking.slice(0, 3).map((d, i) => (
-                  <div key={i} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    <a href={d.link} target="_blank" rel="noopener noreferrer"
-                      style={{
-                        fontFamily: theme.fonts.serif, fontSize: 11, lineHeight: 1.4,
-                        color: theme.colors.text, textDecoration: "none",
-                        display: "flex", alignItems: "baseline", gap: 5,
-                      }}>
-                      <span style={{
-                        fontFamily: theme.fonts.mono, fontSize: 7, color: "#EF5350",
-                        fontWeight: 700, flexShrink: 0,
-                      }}>{d.sourceCount}+</span>
-                      <span style={{ borderBottom: `1px solid ${theme.colors.border}` }}>{d.title}</span>
-                    </a>
-                    {d.sourceLinks?.length > 1 && (
-                      <div style={{ display: "flex", gap: 4, paddingLeft: 16, flexWrap: "wrap" }}>
-                        {d.sourceLinks.map((sl) => {
-                          const sc = SOURCE_COLOR_MAP[sl.source] || theme.colors.textMuted;
-                          return (
-                            <a key={sl.source} href={sl.link} target="_blank" rel="noopener noreferrer"
-                              style={{
-                                fontFamily: theme.fonts.mono, fontSize: 7,
-                                color: sc, textDecoration: "none",
-                                padding: "1px 4px",
-                                border: `1px solid ${sc}40`,
-                                borderRadius: 3,
-                              }}>
-                              {sl.source} →
-                            </a>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+              {data.featured && (
+                <a className="cf-discover-item" href={data.featured.link} target="_blank" rel="noopener noreferrer">
+                  <span className="cf-discover-label">From Wikipedia{SEP}Today's featured article</span>
+                  <span className="cf-discover-title">{data.featured.title}</span>
+                  {data.featured.extract && <span className="cf-discover-text">{data.featured.extract}</span>}
+                </a>
               )}
             </div>
           )}
+
+          <WanderCard state={data.wander} />
 
           {/* This Day in History */}
           {history.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <span style={{
-                fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-                color: theme.colors.textGhost, letterSpacing: "0.06em", textTransform: "uppercase",
-              }}>THIS DAY IN HISTORY</span>
+                fontFamily: theme.fonts.mono, fontSize: 11.5, fontWeight: 600,
+                color: theme.colors.textGhost, letterSpacing: "0",
+              }}>On this day</span>
               {history.map((h, i) => (
                 <p key={i} style={{
-                  fontFamily: theme.fonts.serif, fontSize: 12, lineHeight: 1.4,
+                  fontFamily: theme.fonts.serif, fontSize: 13, lineHeight: 1.4,
                   color: i === 0 ? theme.colors.text : theme.colors.textMuted,
                   margin: 0,
                 }}>
-                  <span style={{ fontFamily: theme.fonts.mono, fontSize: 10, fontWeight: 700, color: theme.colors.textStrong, marginRight: 6 }}>
+                  <span style={{ fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600, color: theme.colors.textStrong, marginRight: 6 }}>
                     {h.year}
                   </span>
                   {h.text}
@@ -682,25 +538,24 @@ export function TodayRibbon() {
 // Shared styles
 function lblStyle(theme) {
   return {
-    fontFamily: theme.fonts.mono, fontSize: 8, fontWeight: 700,
-    color: theme.colors.textMuted, letterSpacing: "0.06em",
-    textTransform: "uppercase", flexShrink: 0,
+    fontFamily: theme.fonts.sans, fontSize: 12, fontWeight: 600,
+    color: theme.colors.textStrong, letterSpacing: "0", flexShrink: 0,
   };
 }
 
 function pillBase(theme) {
   return {
-    fontFamily: theme.fonts.mono, fontSize: 9, fontWeight: 600,
-    padding: "2px 7px", borderRadius: theme.radii.sm, cursor: "pointer",
-    whiteSpace: "nowrap", flexShrink: 0, letterSpacing: "0.03em",
-    transition: theme.transitions.fast,
+    fontFamily: theme.fonts.sans, fontSize: 12, fontWeight: 500,
+    padding: "5px 12px", borderRadius: theme.radii.pill, cursor: "pointer",
+    whiteSpace: "nowrap", flexShrink: 0, letterSpacing: "0",
+    transition: theme.transitions.fast, lineHeight: 1.3,
   };
 }
 
 function inputStyle(theme, borderColor) {
   return {
-    fontFamily: theme.fonts.mono, fontSize: 9, padding: "2px 6px", width: 64,
+    fontFamily: theme.fonts.sans, fontSize: 12, padding: "5px 12px", width: 140,
     background: theme.colors.surface, border: `1px solid ${borderColor || theme.colors.border}`,
-    borderRadius: theme.radii.sm, color: theme.colors.text, outline: "none",
+    borderRadius: theme.radii.pill, color: theme.colors.text, outline: "none",
   };
 }

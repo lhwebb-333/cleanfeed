@@ -1,3 +1,7 @@
+import { renderShare, renderShareImage } from "./_lib/share.js";
+import { renderArchive } from "./_lib/archive.js";
+import { renderEmbed } from "./_lib/embed.js";
+import { renderWanderAdd } from "./_lib/wander.js";
 // Server-rendered About page — crawlable by Google, zero JavaScript
 // Mirrors the About modal content but lives at /about for SEO
 
@@ -6,6 +10,16 @@ function escapeHtml(str) {
 }
 
 export default function handler(req, res) {
+  // /s?d=...&k=... (rewritten here) renders a shared story; see _lib/share.js
+  if (req.query?.share) return renderShare(req, res);
+  if (req.query?.og) return renderShareImage(req, res);
+  // /day, /day/2026-12-28 and /day/sitemap.xml (rewritten here); see _lib/archive.js
+  if (req.query?.day) return renderArchive(req, res);
+  // /embed (widget for other sites) and /embed/code (instructions); see _lib/embed.js
+  if (req.query?.embed) return renderEmbed(req, res);
+  // /wander/add?d=...&k=... (the one-tap link in the monthly review email)
+  if (req.query?.wander === "add") return renderWanderAdd(req, res);
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

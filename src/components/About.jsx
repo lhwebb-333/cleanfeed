@@ -37,8 +37,8 @@ export function About({ open, onClose }) {
           <h2
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 13,
-              fontWeight: 700,
+              fontSize: 13.5,
+              fontWeight: 600,
               letterSpacing: "0.15em",
               color: theme.colors.textStrong,
             }}
@@ -51,7 +51,7 @@ export function About({ open, onClose }) {
               background: "none",
               border: "none",
               color: theme.colors.textMuted,
-              fontSize: 18,
+              fontSize: 16,
               cursor: "pointer",
             }}
           >
@@ -62,7 +62,7 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.serif,
-            fontSize: 15,
+            fontSize: 13.5,
             lineHeight: 1.6,
             color: theme.colors.text,
             marginBottom: 20,
@@ -76,7 +76,7 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.serif,
-            fontSize: 15,
+            fontSize: 13.5,
             lineHeight: 1.6,
             color: theme.colors.text,
             marginBottom: 12,
@@ -90,7 +90,7 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.serif,
-            fontSize: 15,
+            fontSize: 13.5,
             lineHeight: 1.6,
             color: theme.colors.text,
             marginBottom: 24,
@@ -103,18 +103,17 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 12,
             }}
           >
             Sources
           </p>
           {[
-            { name: "Reuters", url: "https://www.reuters.com/info/disclaimer", color: "#FF8C00", desc: "International wire service", ethics: "Trust Principles" },
+            { name: "Reuters", url: "https://www.reuters.com/info/disclaimer", color: "var(--accent)", desc: "International wire service", ethics: "Trust Principles" },
             { name: "Associated Press", url: "https://www.ap.org/about/news-values-and-principles", color: "#4A90D9", desc: "Independent news agency", ethics: "News Values" },
             { name: "BBC News", url: "https://www.bbc.com/editorialguidelines", color: "#C1272D", desc: "British Broadcasting Corporation", ethics: "Editorial Guidelines" },
             { name: "NPR", url: "https://www.npr.org/ethics", color: "#5BBD72", desc: "National Public Radio", ethics: "Ethics Handbook" },
@@ -142,7 +141,7 @@ export function About({ open, onClose }) {
                 <span
                   style={{
                     fontFamily: theme.fonts.serif,
-                    fontSize: 14,
+                    fontSize: 12.5,
                     fontWeight: 500,
                     color: theme.colors.textStrong,
                   }}
@@ -152,7 +151,7 @@ export function About({ open, onClose }) {
                 <span
                   style={{
                     fontFamily: theme.fonts.mono,
-                    fontSize: 10,
+                    fontSize: 12,
                     color: theme.colors.textFaint,
                     marginLeft: 8,
                   }}
@@ -166,7 +165,7 @@ export function About({ open, onClose }) {
                     rel="noopener noreferrer"
                     style={{
                       fontFamily: theme.fonts.mono,
-                      fontSize: 9,
+                      fontSize: 12,
                       color: theme.colors.textMuted,
                       textDecoration: "underline",
                       textUnderlineOffset: 2,
@@ -182,11 +181,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginTop: 20,
               marginBottom: 12,
             }}
@@ -196,7 +194,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 1.5,
               color: theme.colors.textMuted,
               marginBottom: 12,
@@ -246,7 +244,7 @@ export function About({ open, onClose }) {
                 <span
                   style={{
                     fontFamily: theme.fonts.serif,
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: 500,
                     color: theme.colors.textStrong,
                   }}
@@ -256,7 +254,7 @@ export function About({ open, onClose }) {
                 <span
                   style={{
                     fontFamily: theme.fonts.mono,
-                    fontSize: 10,
+                    fontSize: 12,
                     color: theme.colors.textFaint,
                     marginLeft: 8,
                   }}
@@ -267,7 +265,7 @@ export function About({ open, onClose }) {
               <span
                 style={{
                   fontFamily: theme.fonts.mono,
-                  fontSize: 9,
+                  fontSize: 12,
                   color: s.color,
                   opacity: 0.7,
                   flexShrink: 0,
@@ -283,11 +281,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -296,7 +293,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 10,
@@ -318,11 +315,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 10,
             }}
           >
@@ -331,7 +327,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 12,
@@ -364,16 +360,16 @@ export function About({ open, onClose }) {
               <div key={item.label}>
                 <span style={{
                   fontFamily: theme.fonts.mono,
-                  fontSize: 10,
-                  fontWeight: 700,
+                  fontSize: 12,
+                  fontWeight: 600,
                   color: theme.colors.textMuted,
-                  letterSpacing: "0.03em",
+                  letterSpacing: "0",
                 }}>
                   {item.label}
                 </span>
                 <p style={{
                   fontFamily: theme.fonts.serif,
-                  fontSize: 12,
+                  fontSize: 13,
                   lineHeight: 1.5,
                   color: theme.colors.textFaint,
                   margin: "2px 0 0",
@@ -386,7 +382,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 1.5,
               color: theme.colors.textFaint,
               marginTop: 12,
@@ -409,11 +405,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 10,
             }}
           >
@@ -431,16 +426,16 @@ export function About({ open, onClose }) {
               <div key={item.label}>
                 <span style={{
                   fontFamily: theme.fonts.mono,
-                  fontSize: 10,
-                  fontWeight: 700,
+                  fontSize: 12,
+                  fontWeight: 600,
                   color: theme.colors.textMuted,
-                  letterSpacing: "0.03em",
+                  letterSpacing: "0",
                 }}>
                   {item.label}
                 </span>
                 <p style={{
                   fontFamily: theme.fonts.serif,
-                  fontSize: 12,
+                  fontSize: 13,
                   lineHeight: 1.5,
                   color: theme.colors.textFaint,
                   margin: "2px 0 0",
@@ -456,11 +451,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -469,7 +463,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
             }}
@@ -486,11 +480,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -499,7 +492,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 10,
@@ -513,7 +506,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 10,
@@ -527,7 +520,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
             }}
@@ -541,11 +534,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -554,7 +546,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 8,
@@ -581,11 +573,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -594,7 +585,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
             }}
@@ -610,11 +601,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 8,
             }}
           >
@@ -623,7 +613,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 10,
@@ -633,7 +623,7 @@ export function About({ open, onClose }) {
             Here's exactly what it costs to run:
           </p>
           <div style={{
-            fontFamily: theme.fonts.mono, fontSize: 11, lineHeight: 2,
+            fontFamily: theme.fonts.mono, fontSize: 12.5, lineHeight: 2,
             color: theme.colors.text,
           }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -652,14 +642,14 @@ export function About({ open, onClose }) {
               display: "flex", justifyContent: "space-between",
               borderTop: `1px solid ${theme.colors.border}`, paddingTop: 6, marginTop: 6,
             }}>
-              <span style={{ fontWeight: 700 }}>Total</span>
-              <span style={{ fontWeight: 700, color: theme.colors.textStrong }}>~$1/mo</span>
+              <span style={{ fontWeight: 600 }}>Total</span>
+              <span style={{ fontWeight: 600, color: theme.colors.textStrong }}>~$1/mo</span>
             </div>
           </div>
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 1.5,
               color: theme.colors.textFaint,
               marginTop: 10,
@@ -683,11 +673,10 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              fontWeight: 700,
+              fontSize: 12,
+              fontWeight: 600,
               letterSpacing: "0.12em",
               color: theme.colors.textFaint,
-              textTransform: "uppercase",
               marginBottom: 6,
             }}
           >
@@ -696,7 +685,7 @@ export function About({ open, onClose }) {
           <p
             style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 13,
+              fontSize: 13.5,
               lineHeight: 1.6,
               color: theme.colors.textMuted,
               marginBottom: 12,
@@ -712,9 +701,9 @@ export function About({ open, onClose }) {
             style={{
               display: "inline-block",
               fontFamily: theme.fonts.mono,
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: 600,
-              letterSpacing: "0.06em",
+              letterSpacing: "0",
               padding: "8px 16px",
               background: theme.colors.textStrong,
               color: theme.colors.bg,
@@ -730,7 +719,7 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.serif,
-            fontSize: 13,
+            fontSize: 13.5,
             lineHeight: 1.6,
             color: theme.colors.textMuted,
             marginBottom: 20,
@@ -755,9 +744,9 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.mono,
-            fontSize: 10,
+            fontSize: 12,
             color: theme.colors.textGhost,
-            letterSpacing: "0.03em",
+            letterSpacing: "0",
             marginBottom: 4,
           }}
         >
@@ -766,9 +755,9 @@ export function About({ open, onClose }) {
         <p
           style={{
             fontFamily: theme.fonts.mono,
-            fontSize: 9,
+            fontSize: 12,
             color: theme.colors.textGhost,
-            letterSpacing: "0.03em",
+            letterSpacing: "0",
           }}
         >
           Sources last vetted March 2026

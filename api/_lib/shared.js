@@ -72,6 +72,7 @@ export const SOURCES = {
 
 export const CATEGORIES = [
   { key: "world", label: "World" },
+  { key: "us", label: "U.S." },
   { key: "financial", label: "Financial" },
   { key: "tech", label: "Tech" },
   { key: "sports", label: "Sports" },
@@ -434,9 +435,18 @@ function cleanDescription(title = "", desc = "") {
   return desc;
 }
 
+// Google's site: searches also return the wires' section and topic pages
+// ("Sports", "Oregon", "NBA Scores & Daily News | NBA Stats..."). Real headlines
+// are sentences: more than three words and no "Site | Tagline" pattern.
+// Only applied to Google-sourced items, so short direct-feed headlines survive.
+function isSectionPage(title = "") {
+  if (/\s\|\s/.test(title)) return true;
+  return title.trim().split(/\s+/).length <= 3;
+}
+
 // Strip source attribution suffix from display title
 function stripSourceSuffix(title = "") {
-  return title.replace(/\s*[-\u2010-\u2015\u2212|]\s*(Reuters|AP News|Associated Press|BBC|BBC News|NPR)\s*$/, "").trim();
+  return decodeEntities(title).replace(/\s*[-\u2010-\u2015\u2212|]\s*(Reuters|AP News|Associated Press|BBC|BBC News|NPR)\s*$/, "").trim();
 }
 
 function getCached(key) {
@@ -497,23 +507,273 @@ async function scrapeDescription(url) {
   }
 }
 
-// Enrich articles that are missing descriptions — batch with concurrency limit
-export async function enrichDescriptions(articles, limit = 30) {
-  const needsEnrich = articles.filter(a => !a.description && a.link).slice(0, limit);
-  if (needsEnrich.length === 0) return;
+// Reuters and AP publish no public RSS, so they arrive through Google News search
+// feeds: headline only, and a news.google.com redirect for a link. Scraping that
+// link returns Google's page, and both wires refuse automated requests to their own
+// sites (401/403). Bing's news feed carries each story's opening sentence, written
+// by the wire, and the publisher's real URL, so we look the headline up there.
+const WIRE_DOMAINS = { "Reuters": "reuters.com", "AP News": "apnews.com" };
+const WIRE_CACHE_TTL = 6 * 60 * 60 * 1000;
+const wireCache = new Map();
 
-  // Fetch in batches of 10 to avoid hammering
-  for (let i = 0; i < needsEnrich.length; i += 10) {
-    const batch = needsEnrich.slice(i, i + 10);
-    const results = await Promise.allSettled(
-      batch.map(a => scrapeDescription(a.link))
-    );
-    for (let j = 0; j < batch.length; j++) {
-      if (results[j].status === "fulfilled" && results[j].value) {
-        batch[j].description = results[j].value;
+const isGoogleNewsLink = (u = "") => /^https?:\/\/news\.google\.com\//.test(u);
+
+// Named entities that show up in headlines (some feeds double-encode, e.g. "El Ni&ntilde;o").
+const NAMED_ENTITIES = {
+  ntilde: 241, Ntilde: 209, aacute: 225, eacute: 233, iacute: 237, oacute: 243, uacute: 250,
+  Aacute: 193, Eacute: 201, Iacute: 205, Oacute: 211, Uacute: 218, agrave: 224, egrave: 232, ograve: 242,
+  auml: 228, euml: 235, iuml: 239, ouml: 246, uuml: 252, Auml: 196, Ouml: 214, Uuml: 220,
+  ccedil: 231, Ccedil: 199, acirc: 226, ecirc: 234, ocirc: 244, atilde: 227, otilde: 245, szlig: 223,
+  rsquo: 8217, lsquo: 8216, ldquo: 8220, rdquo: 8221, mdash: 8212, ndash: 8211, hellip: 8230, nbsp: 160,
+};
+const decodeNamed = (s) => s.replace(/&([A-Za-z]+);/g, (m, n) => (NAMED_ENTITIES[n] ? String.fromCharCode(NAMED_ENTITIES[n]) : m));
+
+function decodeEntities(s = "") {
+  return decodeNamed(s
+    .replace(/<!\[CDATA\[|\]\]>/g, "")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+}
+
+const ZERO_WIDTH = new RegExp(`[${String.fromCharCode(0x200b)}-${String.fromCharCode(0x200d)}${String.fromCharCode(0xfeff)}]`, "g");
+
+function cleanSnippet(s = "") {
+  return decodeEntities(decodeEntities(s))
+    .replace(/<[^>]+>/g, " ")
+    .replace(ZERO_WIDTH, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
+function headlineWords(t = "") {
+  return new Set(decodeEntities(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3));
+}
+
+function headlineSimilarity(a, b) {
+  const A = headlineWords(a), B = headlineWords(b);
+  if (!A.size || !B.size) return 0;
+  let inter = 0;
+  for (const w of A) if (B.has(w)) inter++;
+  return inter / (A.size + B.size - inter);
+}
+
+async function lookupWireSnippet(article) {
+  const key = article.link;
+  const hit = wireCache.get(key);
+  if (hit && Date.now() - hit.ts < WIRE_CACHE_TTL) return hit.value;
+
+  const domain = WIRE_DOMAINS[article.source];
+  const title = stripSourceSuffix(article.title || "");
+  let value = null;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+    const q = encodeURIComponent(`${title} site:${domain}`);
+    const res = await fetch(`https://www.bing.com/news/search?format=rss&cc=us&setlang=en-us&q=${q}`, {
+      signal: controller.signal,
+      headers: { "User-Agent": "CleanFeed/1.0 (RSS Reader)" },
+    });
+    const xml = await res.text();
+    clearTimeout(timeout);
+
+    let best = null;
+    for (const item of xml.match(/<item>[\s\S]*?<\/item>/g) || []) {
+      const t = cleanSnippet(item.match(/<title>([\s\S]*?)<\/title>/)?.[1] || "");
+      const score = headlineSimilarity(title, t);
+      if (score >= 0.6 && (!best || score > best.score)) {
+        const desc = cleanSnippet(item.match(/<description>([\s\S]*?)<\/description>/)?.[1] || "");
+        const rawLink = decodeEntities(item.match(/<link>([\s\S]*?)<\/link>/)?.[1] || "");
+        let url = "";
+        try { url = new URL(rawLink).searchParams.get("url") || ""; } catch {}
+        // Only trust a link that really points at the wire's own site.
+        try { if (!new URL(url).hostname.endsWith(domain)) url = ""; } catch { url = ""; }
+        best = { score, desc, url };
       }
     }
+    if (best) value = { desc: cleanDescription(title, best.desc), url: best.url };
+    wireCache.set(key, { value, ts: Date.now() });
+  } catch {
+    // Timeouts are not cached, so the next request tries again.
   }
+  return value;
+}
+
+// Run tasks with a concurrency cap and stop starting new ones after `budgetMs`,
+// so a cold cache never holds the response up. Later requests fill the rest.
+async function runPool(items, worker, { concurrency = 10, budgetMs = 5000 } = {}) {
+  const deadline = Date.now() + budgetMs;
+  let next = 0;
+  async function lane() {
+    while (next < items.length && Date.now() < deadline) {
+      const i = next++;
+      try { await worker(items[i]); } catch {}
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, lane));
+}
+
+// Enrich articles that are missing descriptions.
+export async function enrichDescriptions(articles, limit = 30) {
+  const wire = articles.filter((a) => WIRE_DOMAINS[a.source] && isGoogleNewsLink(a.link) && (!a.description || a.description.length < 40));
+  const other = articles.filter((a) => !a.description && a.link && !isGoogleNewsLink(a.link)).slice(0, limit);
+  // Other outlets' versions of a grouped story (for "Compare headlines") get real links too.
+  const siblings = [];
+  for (const a of articles) {
+    for (const sl of a.sourceLinks || []) {
+      if (sl.link !== a.link && WIRE_DOMAINS[sl.source] && isGoogleNewsLink(sl.link) && sl.title) siblings.push(sl);
+    }
+  }
+
+  await Promise.all([
+    runPool(siblings, async (sl) => {
+      const found = await lookupWireSnippet(sl);
+      if (found?.url) sl.link = found.url;
+    }, { concurrency: 6, budgetMs: 5000 }),
+    runPool(wire, async (a) => {
+      const found = await lookupWireSnippet(a);
+      if (!found) return;
+      if (found.desc && !a.description) a.description = found.desc;
+      if (found.url) {
+        // Link straight to the publisher instead of through Google's redirect.
+        for (const sl of a.sourceLinks || []) if (sl.link === a.link) sl.link = found.url;
+        a.link = found.url;
+      }
+    }, { concurrency: 12, budgetMs: 5000 }),
+    runPool(other, async (a) => {
+      const desc = await scrapeDescription(a.link);
+      if (desc) a.description = desc;
+    }, { concurrency: 10, budgetMs: 5000 }),
+  ]);
+}
+
+// Publishers put the section in the article URL (reuters.com/sports/..., bbc.co.uk/sport/...).
+// That is a stronger signal than headline keywords, so it settles "world" stories first.
+const SECTION_RULES = [
+  ["reuters.com/sports/", "sports"],
+  ["reuters.com/business/healthcare-pharmaceuticals/", "health"],
+  // Reuters files defense and some general news under /business/: leave those as world.
+  ["reuters.com/business/aerospace-defense/", "world"],
+  ["reuters.com/business/media-telecom/", "world"],
+  ["reuters.com/business/", "financial"],
+  ["reuters.com/markets/", "financial"],
+  ["reuters.com/technology/", "tech"],
+  ["reuters.com/science/", "science"],
+  ["bbc.co.uk/sport/", "sports"],
+  ["bbc.com/sport/", "sports"],
+  ["france24.com/en/sport/", "sports"],
+  ["france24.com/en/culture/", "entertainment"],
+  ["france24.com/en/health/", "health"],
+  ["france24.com/en/environment/", "science"],
+  ["thehill.com/policy/healthcare/", "health"],
+  ["thehill.com/policy/technology/", "tech"],
+  ["thehill.com/policy/finance/", "financial"],
+  ["csmonitor.com/Business/", "financial"],
+  ["csmonitor.com/Science/", "science"],
+  ["csmonitor.com/Technology/", "tech"],
+  ["csmonitor.com/The-Culture/", "entertainment"],
+  ["arstechnica.com/science/", "science"],
+  ["phys.org/", "science"],
+];
+
+function sectionCategory(link = "") {
+  try {
+    const u = new URL(link);
+    const key = u.hostname.replace(/^www\./, "") + u.pathname;
+    for (const [prefix, cat] of SECTION_RULES) if (key.startsWith(prefix)) return cat;
+  } catch {}
+  return null;
+}
+
+// ---- U.S. topic: domestic news (politics, courts, states, federal agencies) ----
+// The publisher's own section wins. Otherwise a story needs two U.S. signals (a signal in
+// the headline counts double) and no foreign country named in its headline: "US strikes
+// Cuba" stays in World, "Senate passes funding bill" goes to U.S.
+const US_SECTIONS = [
+  "reuters.com/world/us/", "thehill.com/homenews/", "thehill.com/policy/",
+  "pbs.org/newshour/politics/", "pbs.org/newshour/nation/", "csmonitor.com/USA/", "npr.org/sections/politics/",
+];
+const US_TERMS = [
+  "congress", "congressional", "senate", "senator", "senators", "house speaker", "house republicans", "house democrats",
+  "republicans", "democrats", "gop", "supreme court", "white house", "capitol hill", "governor", "state legislature",
+  "attorney general", "justice department", "fbi", "irs", "fema", "medicaid", "medicare", "social security",
+  "midterm", "midterms", "electoral", "filibuster", "impeachment", "federal judge", "federal court", "national guard",
+  "trump administration", "biden administration", "trump", "veterans", "high court",
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida", "hawaii",
+  "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland", "massachusetts",
+  "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+  "new mexico", "new york", "north carolina", "north dakota", "ohio", "oklahoma", "oregon", "pennsylvania",
+  "rhode island", "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+  "west virginia", "wisconsin", "wyoming", "los angeles", "chicago", "houston", "phoenix", "philadelphia", "dallas",
+  "san francisco", "seattle", "denver", "boston", "atlanta", "detroit", "minneapolis", "nashville", "new orleans", "las vegas",
+];
+const FOREIGN_TERMS = [
+  "cuba", "cuban", "havana", "venezuela", "mexico", "mexican", "canada", "canadian", "russia", "russian", "moscow",
+  "ukraine", "ukrainian", "kyiv", "china", "chinese", "beijing", "taiwan", "japan", "japanese", "korea", "korean",
+  "india", "indian", "pakistan", "iran", "iranian", "tehran", "iraq", "israel", "israeli", "gaza", "lebanon", "syria",
+  "yemen", "saudi", "turkey", "turkish", "egypt", "britain", "british", "uk", "england", "london", "france", "french",
+  "paris", "germany", "german", "berlin", "italy", "spain", "poland", "europe", "european", "eu", "nato", "africa",
+  "african", "nigeria", "sudan", "ethiopia", "kenya", "brazil", "argentina", "colombia", "haiti", "afghanistan",
+  "bangladesh", "philippines", "vietnam", "indonesia", "australia", "greenland", "panama", "peru", "chile", "ecuador",
+  "serbia", "hungary", "finland", "sweden", "norway", "denmark", "netherlands", "belgium", "greece", "qatar", "uae",
+  "jordan", "libya", "somalia", "congo", "myanmar", "thailand", "singapore", "hong kong", "vatican", "pope",
+  "thai", "filipino", "vietnamese", "indonesian", "australian", "brazilian", "argentine", "colombian", "venezuelan",
+  "haitian", "afghan", "pakistani", "iraqi", "syrian", "lebanese", "yemeni", "egyptian", "emirati", "qatari",
+  "libyan", "somali", "congolese", "nigerian", "kenyan", "ethiopian", "sudanese", "spanish", "italian", "polish",
+  "greek", "dutch", "belgian", "swiss", "austria", "austrian", "swedish", "norwegian", "danish", "finnish",
+  "hungarian", "serbian", "ireland", "irish", "scotland", "scottish", "wales", "welsh", "portugal", "portuguese",
+  "romania", "bulgaria", "czech", "croatia", "bosnia", "kosovo", "armenia", "azerbaijan", "kazakhstan", "nepal",
+  "sri lanka", "malaysia", "cambodia", "new zealand", "morocco", "algeria", "tunisia", "ghana", "senegal", "mali",
+  "uganda", "rwanda", "tanzania", "zimbabwe", "mozambique", "bolivia", "paraguay", "uruguay", "guatemala",
+  "honduras", "el salvador", "nicaragua", "costa rica", "jamaica", "dominican republic", "caribbean",
+  "latin america", "middle east", "asia", "asian", "kremlin", "putin", "xi jinping", "netanyahu", "zelensky",
+  "modi", "starmer", "macron", "un", "united nations", "diaz-canel", "maduro",
+];
+const termRegex = (terms) => new RegExp(`\\b(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "gi");
+const US_RE = termRegex(US_TERMS);
+const FOREIGN_RE = termRegex(FOREIGN_TERMS);
+
+// Words that also describe other countries' institutions count for less.
+const US_GENERIC = new Set(["senate", "senator", "senators", "governor", "supreme court", "attorney general",
+  "federal judge", "federal court", "electoral", "impeachment", "state legislature", "national guard",
+  "trump", "veterans", "high court"]);
+// Feature and travel outlets: a state name there is a place, not domestic news.
+const NOT_US_NEWS = new Set(["Atlas Obscura", "Smithsonian"]);
+
+function usSignals(text, weightStrong) {
+  let score = 0;
+  for (const m of new Set((text.match(US_RE) || []).map((x) => x.toLowerCase()))) score += US_GENERIC.has(m) ? 1 : weightStrong;
+  return score;
+}
+
+function isUSStory(a) {
+  if (NOT_US_NEWS.has(a.source)) return false;
+  const title = a.title || "";
+  // A foreign country or leader in the headline keeps the story in World.
+  if (title.match(FOREIGN_RE)) return false;
+  try {
+    const u = new URL(a.link);
+    const key = u.hostname.replace(/^www\./, "") + u.pathname;
+    if (US_SECTIONS.some((p) => key.startsWith(p))) return true;
+  } catch {}
+  // "US"/"U.S." as a capitalized word in the headline (case-sensitive, so never the pronoun "us").
+  const usWord = /(^|[^A-Za-z])U\.?S\.?(?![A-Za-z])/.test(title) ? 1 : 0;
+  return usWord + usSignals(title, 2) + usSignals(a.description || "", 1) >= 2;
+}
+
+// Second pass for stories still filed under "world": first the URL section, then the
+// keyword classifier again now that Reuters/AP stories have their recap text, then U.S.
+export function reclassifyWorld(articles) {
+  let moved = 0;
+  for (const a of articles) {
+    if (a.category !== "world") continue;
+    let next = sectionCategory(a.link) || (a.description ? classifyArticle(a.title, a.description, "world") : "world");
+    if (next === "world" && isUSStory(a)) next = "us";
+    if (next !== "world") { a.category = next; moved++; }
+  }
+  return moved;
 }
 
 // State-level local news config (mirrored from src/utils/stateSources.js for backend)
@@ -668,6 +928,7 @@ export async function fetchSource(sourceKey) {
       if (isOpinion(item.title, item.contentSnippet || item.content, item.link)) continue;
       if (isTooOld(item.isoDate || item.pubDate)) continue;
       const title = stripSourceSuffix(item.title);
+      if (isGoogleNewsLink(item.link) && isSectionPage(title)) continue;
       const rawDesc = (item.contentSnippet || item.content || "").slice(0, 250);
       const desc = cleanDescription(title, rawDesc);
       articles.push({
@@ -877,6 +1138,7 @@ export async function fetchTopicFeeds() {
         if (isOpinion(item.title, item.contentSnippet || item.content, item.link)) continue;
         if (isTooOld(item.isoDate || item.pubDate)) continue;
         const title = stripSourceSuffix(item.title);
+        if (isGoogleNewsLink(item.link) && isSectionPage(title)) continue;
         const rawDesc = (item.contentSnippet || item.content || "").slice(0, 250);
         const desc = cleanDescription(title, rawDesc);
         articles.push({

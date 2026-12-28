@@ -201,7 +201,7 @@ export function CategoryNav({
                 gap: 10,
                 width: "100%",
                 fontFamily: theme.fonts.serif,
-                fontSize: 14,
+                fontSize: 12.5,
                 padding: "9px 12px",
                 border: "none",
                 borderRadius: theme.radii.sm,

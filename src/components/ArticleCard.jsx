@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useTheme } from "../hooks/useTheme";
+import { LayersIcon, ChevronIcon, ShareIcon } from "./Icons";
+import { storyShareUrl, shareOrCopy } from "../utils/share";
 import { timeAgo } from "../utils/time";
 import { getSourceColor } from "../utils/sources";
 
@@ -38,223 +39,142 @@ function descriptionDuplicatesTitle(title = "", desc = "") {
   return false;
 }
 
-export function ArticleCard({ article }) {
-  const { theme } = useTheme();
-  const [hovered, setHovered] = useState(false);
+function clockTime(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d)) return "";
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(" AM", " am").replace(" PM", " pm");
+}
+
+export function ArticleCard({ article, compact = false }) {
   const [arcOpen, setArcOpen] = useState(false);
-  const color = getSourceColor(article.source) || article.color || "#888";
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [shareNote, setShareNote] = useState("");
+  const color = getSourceColor(article.source) || article.color || "#7A848D";
+  // One entry per outlet: the feed can list the same outlet more than once for a story.
+  const links = [];
+  for (const sl of article.sourceLinks || []) if (!links.some((x) => x.source === sl.source)) links.push(sl);
+  const others = links.filter((sl) => sl.source !== article.source);
+  const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  const canCompare = others.length > 0 && links.every((sl) => sl.title);
+  const shareUrl = storyShareUrl(article);
+  const onShare = async (e) => {
+    stop(e);
+    const result = await shareOrCopy({ title: article.title, text: `${article.title} (${article.source})`, url: shareUrl });
+    if (result === "copied") { setShareNote("Link copied"); setTimeout(() => setShareNote(""), 1800); }
+  };
 
   return (
-    <a
-      href={article.link}
-      target="_blank"
-      rel="noopener noreferrer"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "block",
-        padding: "18px 16px 18px 20px",
-        borderBottom: `1px solid ${theme.colors.border}`,
-        borderLeft: `3px solid ${hovered ? color : color + "40"}`,
-        textDecoration: "none",
-        color: "inherit",
-        transition: theme.transitions.normal,
-        background: hovered ? theme.colors.surfaceHover : "transparent",
-        cursor: "pointer",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 8,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span
-            style={{
-              fontFamily: theme.fonts.mono,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: "0.04em",
-              color: color,
-              cursor: SOURCE_INFO[article.source] ? "help" : "default",
-              position: "relative",
-            }}
-            title={SOURCE_INFO[article.source] || ""}
-          >
-            {article.source}
-          </span>
-          {article.category && (
-            <span
-              style={{
-                fontFamily: theme.fonts.mono,
-                fontSize: 9,
-                color: theme.colors.textFaint,
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-              }}
-            >
-              {article.category}
-            </span>
-          )}
-          {article.serendipity && (
-            <span
-              style={{
-                fontFamily: theme.fonts.mono,
-                fontSize: 7,
-                fontWeight: 700,
-                letterSpacing: "0.04em",
-                color: "#B8860B",
-                padding: "1px 5px",
-                border: "1px solid rgba(184,134,11,0.3)",
-                borderRadius: 3,
-                background: "rgba(184,134,11,0.08)",
-              }}
-            >
-              DISCOVER
-            </span>
-          )}
-          {article.multiSource && (
-            <span
-              style={{
-                fontFamily: theme.fonts.mono,
-                fontSize: 8,
-                fontWeight: 700,
-                letterSpacing: "0.04em",
-                color: "#FF8C00",
-              }}
-            >
-              {article.sourceCount}+ sources
-            </span>
-          )}
-        </div>
-        <span
-          style={{
-            fontFamily: theme.fonts.mono,
-            fontSize: 10,
-            color: theme.colors.textMuted,
-            letterSpacing: "0.03em",
-          }}
-        >
-          {timeAgo(article.pubDate)}
+    <article className={`cf-card${compact ? " cf-card-compact" : ""}`} style={{ "--src": color }}>
+      <div className="cf-meta">
+        <span className="cf-source" title={SOURCE_INFO[article.source] || ""}>
+          <span className="cf-source-dot" aria-hidden="true" />
+          {article.source}
         </span>
+        {article.category && <span className="cf-category">{article.category}</span>}
+        {article.serendipity && <span className="cf-badge cf-badge-discover">Discover</span>}
+        <time className="cf-time" dateTime={article.pubDate} title={clockTime(article.pubDate)}>
+          {timeAgo(article.pubDate)}
+        </time>
+        {shareUrl && (
+          <button className="cf-share" onClick={onShare} aria-label="Share this story" title="Share this story">
+            <ShareIcon />
+            {shareNote && <span className="cf-card-note" role="status">{shareNote}</span>}
+          </button>
+        )}
       </div>
 
-      <h2
-        style={{
-          fontFamily: theme.fonts.serif,
-          fontSize: 17,
-          fontWeight: 500,
-          lineHeight: 1.45,
-          color: theme.colors.textStrong,
-          marginBottom: 6,
-          letterSpacing: "-0.01em",
-        }}
-      >
-        {article.title}
+      <h2 className="cf-headline">
+        <a href={article.link} target="_blank" rel="noopener noreferrer" className="cf-headline-link">
+          {article.title}
+        </a>
       </h2>
 
       {article.description && !descriptionDuplicatesTitle(article.title, article.description) && (
-        <p
-          style={{
-            fontFamily: theme.fonts.serif,
-            fontSize: 14,
-            lineHeight: 1.55,
-            color: theme.colors.textMuted,
-          }}
-        >
+        <p className="cf-dek">
           {article.description}
-          {article.description.length >= 240 ? "\u2026" : ""}
+          {article.description.length >= 240 ? "…" : ""}
         </p>
       )}
 
-      {article.sourceLinks?.length > 1 && (
-        <div
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          style={{
-            display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap", alignItems: "center",
-          }}
-        >
-          {article.sourceLinks.length >= 3 && (
-            <button
-              onClick={(e) => {
-                e.preventDefault(); e.stopPropagation();
-                // Open one at a time with delays to avoid popup blocker
-                article.sourceLinks.forEach((sl, i) => {
-                  setTimeout(() => window.open(sl.link, "_blank"), i * 300);
-                });
-              }}
-              style={{
-                fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-                padding: "2px 6px", borderRadius: 3, cursor: "pointer",
-                background: "rgba(255,140,0,0.08)", border: "1px solid rgba(255,140,0,0.3)",
-                color: "#FF8C00", letterSpacing: "0.04em",
-              }}
-            >
-              COMPARE ALL
+      {links.length > 1 && (
+        <div className="cf-coverage">
+          {canCompare ? (
+            // One control: the outlets' colours, the count, and a way in to compare.
+            <button className="cf-coverage-btn" aria-expanded={compareOpen}
+              aria-label={`Compare how ${links.length} outlets headlined this story`}
+              onClick={(e) => { stop(e); setCompareOpen(!compareOpen); }}>
+              <span className="cf-dots" aria-hidden="true">
+                {links.slice(0, 5).map((sl) => <span key={sl.source} style={{ "--src": getSourceColor(sl.source) }} />)}
+              </span>
+              <span className="cf-coverage-n">{links.length} outlets</span>
+              <span className="cf-coverage-cta">Compare headlines</span>
+              <ChevronIcon open={compareOpen} />
             </button>
-          )}
-          {article.sourceLinks.map((sl) => (
-            <a
-              key={sl.source}
-              href={sl.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                fontFamily: theme.fonts.mono,
-                fontSize: 8,
-                color: getSourceColor(sl.source),
-                padding: "2px 6px",
-                border: `1px solid ${getSourceColor(sl.source)}40`,
-                borderRadius: 3,
-                textDecoration: "none",
-                letterSpacing: "0.03em",
-              }}
-            >
-              {sl.source} →
-            </a>
-          ))}
-        </div>
-      )}
-      {/* Running story arc */}
-      {article.storyArc && (
-        <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} style={{ marginTop: 6 }}>
-          <button
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); setArcOpen(!arcOpen); }}
-            style={{
-              fontFamily: theme.fonts.mono, fontSize: 7, fontWeight: 700,
-              color: "#9C27B0", background: "rgba(156,39,176,0.06)",
-              border: "1px solid rgba(156,39,176,0.2)", borderRadius: 3,
-              padding: "2px 6px", cursor: "pointer", letterSpacing: "0.04em",
-            }}
-          >
-            RUNNING STORY · {article.storyArc.dayCount} days · {article.storyArc.articleCount} articles {arcOpen ? "▴" : "▾"}
-          </button>
-          {arcOpen && (
-            <div style={{
-              marginTop: 6, paddingLeft: 8,
-              borderLeft: `2px solid rgba(156,39,176,0.2)`,
-              display: "flex", flexDirection: "column", gap: 4,
-            }}>
-              {article.storyArc.timeline.map((t, i) => (
-                <a key={i} href={t.link} target="_blank" rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    fontFamily: theme.fonts.mono, fontSize: 9,
-                    display: "flex", gap: 8, alignItems: "baseline",
-                    textDecoration: "none", color: "inherit",
-                  }}>
-                  <span style={{ color: theme.colors.textGhost, flexShrink: 0 }}>{t.date}</span>
-                  <span style={{ color: theme.colors.textMuted, borderBottom: `1px solid ${theme.colors.border}` }}>{t.title.slice(0, 60)}{t.title.length > 60 ? "..." : ""}</span>
-                  <span style={{ color: theme.colors.textGhost, fontSize: 8 }}>{t.source}</span>
+          ) : (
+            <>
+              <span className="cf-coverage-count"><LayersIcon /> Reported by {links.length} outlets</span>
+              {others.map((sl) => (
+                <a key={sl.source} href={sl.link} target="_blank" rel="noopener noreferrer"
+                  className="cf-coverage-link" style={{ "--src": getSourceColor(sl.source) }}>
+                  {sl.source}
                 </a>
               ))}
-            </div>
+            </>
+          )}
+          {compareOpen && (
+            <ol className="cf-compare">
+              {links.map((sl) => (
+                <li key={sl.source} style={{ "--src": getSourceColor(sl.source) }}>
+                  <span className="cf-compare-src"><span className="cf-source-dot" aria-hidden="true" />{sl.source}
+                    {sl.pubDate && <span className="cf-compare-time">{timeAgo(sl.pubDate)}</span>}
+                  </span>
+                  <a href={sl.link} target="_blank" rel="noopener noreferrer">{sl.title}</a>
+                </li>
+              ))}
+              <li className="cf-compare-share">
+                {shareUrl && (
+                  <button className="cf-btn cf-btn-quiet" onClick={async (e) => {
+                    stop(e);
+                    const names = links.map((sl) => sl.source);
+                    const who = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1");
+                    const r = await shareOrCopy({ title: article.title, text: `How ${who} headlined it:`, url: shareUrl });
+                    if (r === "copied") { setShareNote("Link copied"); setTimeout(() => setShareNote(""), 1800); }
+                  }}>
+                    <ShareIcon size={15} /> Share this comparison
+                  </button>
+                )}
+                <button className="cf-textbtn" onClick={(e) => {
+                  stop(e);
+                  // One at a time, so the browser's popup blocker lets them through.
+                  links.forEach((sl, i) => setTimeout(() => window.open(sl.link, "_blank"), i * 300));
+                }}>
+                  Open all {links.length}
+                </button>
+              </li>
+            </ol>
           )}
         </div>
       )}
-    </a>
+
+      {article.storyArc && (
+        <div className="cf-arc">
+          <button className="cf-arc-toggle" onClick={(e) => { stop(e); setArcOpen(!arcOpen); }} aria-expanded={arcOpen}>
+            Developing story: {article.storyArc.dayCount} days, {article.storyArc.articleCount} reports
+            <ChevronIcon open={arcOpen} />
+          </button>
+          {arcOpen && (
+            <ol className="cf-arc-list">
+              {article.storyArc.timeline.map((t, i) => (
+                <li key={i}>
+                  <span className="cf-arc-date">{t.date}</span>
+                  <a href={t.link} target="_blank" rel="noopener noreferrer">{t.title}</a>
+                  <span className="cf-arc-src">{t.source}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+    </article>
   );
 }

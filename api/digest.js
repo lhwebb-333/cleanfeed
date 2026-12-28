@@ -331,6 +331,14 @@ export default async function handler(req, res) {
     // FOOTER
     html += `
   <div style="height:1px;background:#eee;margin:24px 0 16px;"></div>
+  <p style="font-family:Georgia,serif;font-size:14px;color:#333;line-height:1.5;margin:0 0 10px;">
+    Every story from yesterday, in the order it happened:
+    <a href="https://thecleanfeed.app/day/${new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "America/New_York" })}" style="color:#1E6F66;">${new Date(Date.now() - 86400000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" })}</a>
+  </p>
+  <p style="font-family:Georgia,serif;font-size:14px;color:#333;line-height:1.5;margin:0 0 14px;">
+    Know someone who's had enough of the noise? Forward this to them.
+    They can get their own at <a href="https://thecleanfeed.app/#digest" style="color:#1E6F66;">thecleanfeed.app</a>.
+  </p>
   <p style="font-family:monospace;font-size:9px;color:#999;line-height:1.6;">
     ${articles.length} stories from 23 sources · <a href="https://thecleanfeed.app" style="color:#666;text-decoration:underline;">Read full feed</a> ·
     <a href="https://thecleanfeed.app/api/reader" style="color:#666;text-decoration:underline;">Reader mode</a> ·

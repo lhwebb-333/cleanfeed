@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { useTheme } from "../hooks/useTheme";
-import { timeAgo } from "../utils/time";
 import { LiveCounter } from "./LiveCounter";
+import { InfoIcon, ReaderIcon, SunIcon, MoonIcon, RefreshIcon } from "./Icons";
+import { formatPlace } from "../utils/place";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 const LOC_KEY = "cleanfeed-weather-loc";
@@ -24,8 +24,7 @@ function wxIcon(short) {
   return "\u2600";
 }
 
-export function Header({ lastUpdated, refreshing, onRefresh, mode, onToggleTheme, onAbout, searchQuery, onSearchChange, onDetectState }) {
-  const { theme } = useTheme();
+export function Header({ refreshing, onRefresh, mode, onToggleTheme, onAbout, onDetectState, onPlace }) {
   const [weather, setWeather] = useState(null);
   const [unit, setUnit] = useState(getUnit);
   const [forecastOpen, setForecastOpen] = useState(false);
@@ -37,6 +36,7 @@ export function Header({ lastUpdated, refreshing, onRefresh, mode, onToggleTheme
       const data = await res.json();
       if (data.ok) {
         setWeather(data);
+        onPlace?.(formatPlace(data.location));
         // Auto-detect state from weather location
         if (data.location?.state && data.source === "nws" && onDetectState) {
           onDetectState(data.location.state);
@@ -74,215 +74,69 @@ export function Header({ lastUpdated, refreshing, onRefresh, mode, onToggleTheme
     return unit === "C" ? `${toC(f)}\u00B0C` : `${f}\u00B0F`;
   }
 
+  const iconBtns = [
+    { Icon: InfoIcon, onClick: onAbout, label: "About Clean Feed" },
+    { Icon: ReaderIcon, onClick: () => window.open("/api/reader", "_blank"), label: "Open reader mode" },
+    { Icon: mode === "light" ? MoonIcon : SunIcon, onClick: onToggleTheme, label: mode === "light" ? "Switch to dark mode" : "Switch to light mode" },
+    { Icon: RefreshIcon, onClick: onRefresh, disabled: refreshing, spin: refreshing, label: "Refresh the feed" },
+  ];
+
   return (
-    <header
-      style={{
-        padding: `${theme.spacing.xl}px ${theme.spacing.lg}px ${theme.spacing.md}px`,
-        maxWidth: 960,
-        margin: "0 auto",
-        borderBottom: `1px solid ${theme.colors.border}`,
-      }}
-    >
-      {/* Live counter — fixed top-left */}
-      <div style={{ position: "fixed", top: 8, left: 12, zIndex: 50 }}>
-        <LiveCounter />
-      </div>
-
-      {/* Utility buttons — fixed top-right corner */}
-      <div style={{
-        position: "fixed", top: 8, right: 12, zIndex: 50,
-        display: "flex", gap: 3, alignItems: "center",
-      }}>
-        {[
-          { label: "?", onClick: onAbout, title: "About" },
-          { label: "\u2261", onClick: () => window.open("/api/reader", "_blank"), title: "Reader mode" },
-          { label: mode === "light" ? "\u2600" : "\u263E", onClick: onToggleTheme, color: mode === "light" ? "#FF8C00" : "#888", title: "Toggle theme" },
-          { label: "\u21BB", onClick: onRefresh, disabled: refreshing, spin: refreshing, title: "Refresh" },
-        ].map((btn, i) => (
-          <button
-            key={i}
-            onClick={btn.onClick}
-            disabled={btn.disabled}
-            title={btn.title}
-            style={{
-              background: theme.colors.bg,
-              border: `1px solid ${theme.colors.border}`,
-              color: btn.color || theme.colors.textMuted,
-              fontSize: 10,
-              cursor: btn.disabled ? "default" : "pointer",
-              width: 22,
-              height: 22,
-              borderRadius: theme.radii.sm,
-              fontFamily: theme.fonts.mono,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: btn.disabled ? 0.5 : 1,
-              transition: theme.transitions.fast,
-            }}
-          >
-            <span style={{
-              display: "inline-block",
-              animation: btn.spin ? "spin 1s linear infinite" : "none",
-            }}>{btn.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Centered header */}
-      <div style={{ textAlign: "center" }}>
-        <h1
-          style={{
-            fontFamily: theme.fonts.mono,
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: "0.2em",
-            color: theme.colors.textStrong,
-          }}
-        >
-          CLEAN FEED
-        </h1>
-        <p
-          style={{
-            fontFamily: theme.fonts.serif,
-            fontSize: 13,
-            color: theme.colors.textFaint,
-            fontStyle: "italic",
-            marginTop: 3,
-          }}
-        >
-          News with nothing else.
-        </p>
-      </div>
-
-      {/* Search + timestamp row */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          marginTop: 12,
-        }}
-      >
-        <div style={{ position: "relative", flex: 1, maxWidth: 180 }}>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search..."
-            style={{
-              width: "100%",
-              fontFamily: theme.fonts.mono,
-              fontSize: 9,
-              padding: searchQuery ? "2px 20px 2px 6px" : "2px 6px",
-              background: theme.colors.surface,
-              border: `1px solid ${searchQuery ? theme.colors.textMuted : theme.colors.border}`,
-              borderRadius: theme.radii.sm,
-              color: theme.colors.text,
-              outline: "none",
-              transition: theme.transitions.fast,
-            }}
-          />
-          {searchQuery && (
-            <button
-              onClick={() => onSearchChange("")}
-              style={{
-                position: "absolute",
-                right: 6,
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "none",
-                border: "none",
-                color: theme.colors.textMuted,
-                cursor: "pointer",
-                fontSize: 14,
-                lineHeight: 1,
-                padding: "2px 4px",
-              }}
-            >
-              x
-            </button>
-          )}
+    <header className="cf-masthead">
+      <div className="cf-masthead-inner">
+        <div className="cf-brand">
+          <h1 className="cf-wordmark">Clean Feed</h1>
+          <p className="cf-tagline">News with nothing else.</p>
         </div>
 
-        {lastUpdated && (
-          <button
-            onClick={onRefresh}
-            disabled={refreshing}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: refreshing ? "default" : "pointer",
-              fontFamily: theme.fonts.mono,
-              fontSize: 10,
-              color: theme.colors.textFaint,
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              opacity: refreshing ? 0.5 : 1,
-              transition: theme.transitions.fast,
-              whiteSpace: "nowrap",
-            }}
-            title="Click to refresh"
-          >
-            Updated {timeAgo(lastUpdated.toISOString())} ↻
-          </button>
-        )}
-
-        {/* Weather inline — click to toggle 3-day forecast */}
-        {weather && (
-          <button
-            onClick={() => setForecastOpen(!forecastOpen)}
-            style={{
-              display: "flex", alignItems: "center", gap: 5,
-              marginLeft: "auto", flexShrink: 0,
-              background: "none", border: "none", cursor: "pointer", padding: 0,
-            }}
-          >
-            <span style={{ fontSize: 13, lineHeight: 1 }}>{wxIcon(weather.current.short)}</span>
-            <span
-              onClick={(e) => { e.stopPropagation(); toggleUnit(); }}
-              style={{
-                fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 700,
-                color: theme.colors.textStrong, cursor: "pointer",
-                letterSpacing: "-0.02em",
-              }}
-              title="Toggle F/C"
+        <div className="cf-utilities">
+          {weather && (
+            <button
+              className="cf-weather"
+              onClick={() => setForecastOpen(!forecastOpen)}
+              aria-expanded={forecastOpen}
+              title={weather.current.short || "Weather"}
             >
-              {displayTemp(weather.current.temp)}
-            </span>
-            <span style={{
-              fontFamily: theme.fonts.mono, fontSize: 9,
-              color: theme.colors.textMuted,
-            }}>
-              {weather.location.city}
-            </span>
-            <span style={{
-              fontSize: 7, color: theme.colors.textGhost,
-              transform: forecastOpen ? "rotate(90deg)" : "rotate(0deg)",
-              transition: "transform 0.15s ease",
-            }}>▸</span>
-          </button>
-        )}
+              <span className="cf-weather-icon" aria-hidden="true">{wxIcon(weather.current.short)}</span>
+              <span
+                className="cf-weather-temp"
+                onClick={(e) => { e.stopPropagation(); toggleUnit(); }}
+                title="Switch between °F and °C"
+              >
+                {displayTemp(weather.current.temp)}
+              </span>
+              <span className="cf-weather-city">{formatPlace(weather.location)}</span>
+            </button>
+          )}
+          <LiveCounter />
+          <div className="cf-iconbar">
+            {iconBtns.map(({ Icon, onClick, label, disabled, spin }) => (
+              <button
+                key={label}
+                className="cf-iconbtn"
+                onClick={onClick}
+                disabled={disabled}
+                aria-label={label}
+                title={label}
+              >
+                <span style={{ display: "inline-flex", animation: spin ? "spin 1s linear infinite" : "none" }}>
+                  <Icon />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* 3-day forecast dropdown */}
       {forecastOpen && weather?.upcoming?.length > 0 && (
-        <div style={{
-          display: "flex", gap: 10, marginTop: 8,
-          overflowX: "auto", scrollbarWidth: "none",
-          WebkitOverflowScrolling: "touch",
-        }}>
+        <div className="cf-forecast">
           {weather.upcoming.filter((p) => p.isDaytime).slice(0, 3).map((p, i) => (
-            <div key={i} style={{
-              display: "flex", alignItems: "center", gap: 4,
-              fontFamily: theme.fonts.mono, flexShrink: 0,
-            }}>
-              <span style={{ fontSize: 8, color: theme.colors.textFaint }}>{p.name?.slice(0, 3)}</span>
-              <span style={{ fontSize: 9, lineHeight: 1 }}>{wxIcon(p.short)}</span>
-              <span style={{ fontSize: 9, fontWeight: 700, color: theme.colors.textStrong }}>
-                {displayTemp(p.temp)}
+            <div key={i} className="cf-forecast-day">
+              <span className="cf-forecast-name">{p.name}</span>
+              <span className="cf-forecast-temp">
+                <span aria-hidden="true">{wxIcon(p.short)}</span> {displayTemp(p.temp)}
               </span>
-              <span style={{ fontSize: 7, color: theme.colors.textGhost }}>{p.short}</span>
+              <span className="cf-forecast-short">{p.short}</span>
             </div>
           ))}
         </div>

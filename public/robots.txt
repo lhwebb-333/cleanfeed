@@ -5,3 +5,4 @@ Allow: /api/local-feed
 Allow: /api/reader
 
 Sitemap: https://thecleanfeed.app/sitemap.xml
+Sitemap: https://thecleanfeed.app/day/sitemap.xml

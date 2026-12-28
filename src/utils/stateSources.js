@@ -2,7 +2,7 @@
 // MVP: Google News AP proxy per state + curated local outlets for top states
 // Bias criteria: center-rated, high factual reporting, active RSS, no hard paywall
 
-export const LOCAL_COLOR = "#9b59b6"; // Purple — distinct from Reuters/AP/BBC/NPR
+export const LOCAL_COLOR = "#8E62B0"; // Purple — distinct from Reuters/AP/BBC/NPR
 
 export const US_STATES = {
   AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",

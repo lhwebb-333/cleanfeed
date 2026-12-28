@@ -2,19 +2,59 @@
 // Triggered by Vercel Cron at 12:00 UTC (7:00 AM ET)
 // Uses Resend (free: 100 emails/day)
 
+// Only Vercel's scheduler may trigger a send. With CRON_SECRET set in the Vercel project,
+// Vercel sends it as a Bearer token on cron calls; until then, fall back to its user agent.
+function fromScheduler(req) {
+  const secret = process.env.CRON_SECRET;
+  if (secret) return req.headers?.authorization === `Bearer ${secret}`;
+  return String(req.headers?.["user-agent"] || "").startsWith("vercel-cron/");
+}
+
+// One send per UTC day, however many times the endpoint is called.
+async function claimToday() {
+  try {
+    const { Redis } = await import("@upstash/redis");
+    const redis = Redis.fromEnv();
+    const day = new Date().toISOString().slice(0, 10);
+    const first = await redis.set(`digest:sent:${day}`, String(Date.now()), { nx: true, ex: 60 * 60 * 36 });
+    return first === "OK";
+  } catch (err) {
+    console.error("[Digest] Could not check today's send lock:", err.message);
+    return true; // never block the daily send on a lock error
+  }
+}
+
 export default async function handler(req, res) {
   try {
+    if (!fromScheduler(req)) {
+      return res.status(401).json({ ok: false, error: "Not authorized" });
+    }
+    if (!(await claimToday())) {
+      return res.json({ ok: true, sent: 0, skipped: "Already sent today" });
+    }
+
+    // On the 1st of the month, Wander upkeep runs alongside the digest: check every site
+    // and email the month's reader suggestions for review (see _lib/wander.js).
+    const monthly = new Date().getUTCDate() === 1
+      ? import("./_lib/wander.js").then((m) => m.runMonthly()).catch((e) => ({ error: e.message }))
+      : null;
+    const finish = async (status, body) => {
+      if (monthly) body.wander = await monthly;
+      return res.status(status).json(body);
+    };
+
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
-      return res.status(500).json({ ok: false, error: "RESEND_API_KEY not configured" });
+      return finish(500, { ok: false, error: "RESEND_API_KEY not configured" });
     }
 
     // Get subscriber list
     const { getAllSubscribers, generateUnsubToken } = await import("./subscribe.js");
-    const emails = await getAllSubscribers();
+    // One email per address, whatever capitalization an old entry was stored with.
+    const emails = [...new Set((await getAllSubscribers()).map((e) => String(e).trim().toLowerCase()))];
 
     if (emails.length === 0) {
-      return res.json({ ok: true, sent: 0, message: "No subscribers" });
+      return finish(200, { ok: true, sent: 0, message: "No subscribers" });
     }
 
     // Generate digest HTML
@@ -22,7 +62,7 @@ export default async function handler(req, res) {
     const digestData = await digestRes.json();
 
     if (!digestData.ok || !digestData.html) {
-      return res.status(500).json({ ok: false, error: "Failed to generate digest" });
+      return finish(500, { ok: false, error: "Failed to generate digest" });
     }
 
     const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
@@ -67,7 +107,7 @@ export default async function handler(req, res) {
     }
 
     console.log(`[Digest] Sent: ${sent}, Failed: ${failed}, Total subscribers: ${emails.length}`);
-    res.json({ ok: true, sent, failed, total: emails.length, ...(lastError ? { lastError } : {}) });
+    return finish(200, { ok: true, sent, failed, total: emails.length, ...(lastError ? { lastError } : {}) });
   } catch (err) {
     console.error("[Digest] Error:", err.message);
     res.status(500).json({ ok: false, error: "Failed to send digest" });
