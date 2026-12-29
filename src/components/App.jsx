@@ -8,6 +8,7 @@ import { InstallPrompt } from "./InstallPrompt";
 import { DigestSignup } from "./DigestSignup";
 import { TopicRail } from "./TopicRail";
 import { TopStories } from "./TopStories";
+import { FrontPage } from "./FrontPage";
 import { SearchIcon, CloseIcon, DisclosureIcon } from "./Icons";
 import { timeAgo } from "../utils/time";
 import { useFeed } from "../hooks/useFeed";
@@ -20,7 +21,7 @@ export default function App() {
   const {
     articles, loading, refreshing, error, lastUpdated,
     enabledSources, toggleSource, enableAllSources, disableAllSources, sourceCounts,
-    enabledCategories, toggleCategory, enableAllCats, topicCounts, topStories,
+    enabledCategories, toggleCategory, enableAllCats, topicCounts, topStories, beatStories,
     disabledSubSources, toggleSubSource,
     mutedKeywords, addMutedKeyword, removeMutedKeyword, clearMutedKeywords,
     selectedState, selectState, clearState,
@@ -44,6 +45,18 @@ export default function App() {
     return () => mq.removeEventListener?.("change", on);
   }, []);
   const [toolbarH, setToolbarH] = useState(76);
+
+  // Trial: a short front page first, with the full feed one tap away.
+  const [view, setViewState] = useState(() => {
+    try { return localStorage.getItem("cleanfeed-view") || "front"; } catch { return "front"; }
+  });
+  const setView = (v) => {
+    setViewState(v);
+    try { localStorage.setItem("cleanfeed-view", v); } catch {}
+    window.scrollTo({ top: Math.min(window.scrollY, (feedRef.current?.offsetTop || 0)), behavior: "smooth" });
+  };
+  // Searching always shows the full feed.
+  const showFront = view === "front" && !searchQuery;
 
   // "/" jumps to search from anywhere; Escape clears it.
   useEffect(() => {
@@ -208,21 +221,25 @@ export default function App() {
 
           <div className="cf-toolbar-right">
             <span className="cf-presets-top">{presets}</span>
-            <div className="cf-segmented" role="group" aria-label="Time window">
+            {!showFront && <div className="cf-segmented" role="group" aria-label="Time window">
               {[3, 12, 24].map((h) => (
                 <button key={h} className={hoursWindow === h ? "is-on" : ""} aria-pressed={hoursWindow === h}
                   onClick={() => setBriefMode(h)}>
                   {h}h
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
-        <TopicRail
+        <div className="cf-views" role="tablist" aria-label="View">
+          <button role="tab" aria-selected={showFront} className={showFront ? "is-on" : ""} onClick={() => { setSearchQuery(""); setView("front"); }}>Front page</button>
+          <button role="tab" aria-selected={!showFront} className={!showFront ? "is-on" : ""} onClick={() => setView("all")}>Every story</button>
+        </div>
+        {!showFront && <TopicRail
           enabledCategories={enabledCategories} toggleCategory={toggleCategory} showAll={enableAllCats}
           counts={topicCounts} disabledSubSources={disabledSubSources} toggleSubSource={toggleSubSource}
           presets={presets}
-        />
+        />}
       </div>
 
       {degradedSources.length > 0 && (
@@ -232,7 +249,12 @@ export default function App() {
       )}
 
       <main className="cf-main">
-        <TopStories stories={topStories} />
+        {showFront ? (
+          <>
+            <TopStories stories={topStories} />
+            <FrontPage beats={beatStories.picks} total={beatStories.total} onEverything={() => setView("all")} />
+          </>
+        ) : (<>
         <div className="cf-feed-head">
           <h2 className="cf-feed-title">
             {searchQuery
@@ -260,6 +282,7 @@ export default function App() {
             </div>
           ) : null}
         />
+        </>)}
       </main>
 
       <footer className="cf-footer">

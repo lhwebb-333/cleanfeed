@@ -329,6 +329,37 @@ export function useFeed() {
       .slice(0, 5);
   }, [combinedArticles, enabledSources, disabledSubSources, enabledCategories, mutedKeywords, searchQuery]);
 
+  // Across the beats (front page trial): the top story in each topic over the last 24 hours,
+  // skipping anything already in Today's biggest stories. Most outlets first, then the newest.
+  const beatStories = useMemo(() => {
+    if (searchQuery) return { picks: [], total: 0 };
+    const subSourceSet = new Set(ALL_SUBSOURCE_NAMES);
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const outlets = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size || 1;
+    const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(" ").filter((w) => w.length > 3));
+    const used = topStories.map((a) => words(a.title));
+    const overlaps = (w) => used.some((u) => [...w].filter((x) => u.has(x)).length >= 3);
+    const pool = combinedArticles.filter((a) => {
+      if (a.type === "financial-data" || new Date(a.pubDate).getTime() < cutoff) return false;
+      if (subSourceSet.has(a.source) ? disabledSubSources.has(a.source) : !enabledSources.has(a.source)) return false;
+      if (mutedKeywords.length > 0) {
+        const text = `${a.title} ${a.description}`.toLowerCase();
+        if (mutedKeywords.some((kw) => text.includes(kw))) return false;
+      }
+      return true;
+    });
+    const picks = [];
+    for (const { key, label } of CATEGORIES) {
+      const best = pool
+        .filter((a) => a.category === key && !overlaps(words(a.title)))
+        .sort((a, b) => outlets(b) - outlets(a) || (b.description ? 1 : 0) - (a.description ? 1 : 0) || new Date(b.pubDate) - new Date(a.pubDate))[0];
+      if (!best) continue;
+      used.push(words(best.title));
+      picks.push({ label, article: best });
+    }
+    return { picks, total: pool.length };
+  }, [combinedArticles, topStories, enabledSources, disabledSubSources, mutedKeywords, searchQuery]);
+
   const topicCounts = useMemo(() => {
     const counts = { all: visibleAnyTopic.length };
     for (const a of visibleAnyTopic) counts[a.category] = (counts[a.category] || 0) + 1;
@@ -381,6 +412,7 @@ export function useFeed() {
     categoryCounts,
     topicCounts,
     topStories,
+    beatStories,
     disabledSubSources,
     toggleSubSource,
     mutedKeywords,
