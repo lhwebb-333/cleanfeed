@@ -293,7 +293,7 @@ export default function handler(req, res) {
   <div class="privacy-item"><span class="privacy-label">No data sold</span><p class="privacy-desc">We have no data to sell. We don't collect personal information.</p></div>
   <div class="privacy-item"><span class="privacy-label">Location (weather)</span><p class="privacy-desc">If you allow location access, your coordinates are sent to the National Weather Service. Your location is stored only in your browser &mdash; never on our servers.</p></div>
   <div class="privacy-item"><span class="privacy-label">Local storage only</span><p class="privacy-desc">Your preferences (theme, filters, muted keywords) are saved in your browser and never leave your device.</p></div>
-  <div class="privacy-item"><span class="privacy-label">Analytics</span><p class="privacy-desc">We count daily page views using a simple server-side counter. No cookies, no client-side tracking, no third-party services.</p></div>
+  <div class="privacy-item"><span class="privacy-label">Analytics</span><p class="privacy-desc">We count visits once a day per browser. Your browser keeps only the date of your last visit and tells us one word: new, back within a week, or back after longer. No cookies, no identifiers, no third-party services.</p></div>
 
   <h2>Features</h2>
   <p style="font-size:14px;">

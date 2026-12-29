@@ -85,6 +85,28 @@ export default async function handler(req, res) {
         const r = await suggestSite({ url: req.body.suggest, note: req.body.note }, ip);
         return res.status(r.ok ? 200 : 400).json(r);
       }
+      // Visit count: once a day the browser says whether this is a new, returning or lapsed
+      // visit (see src/utils/visit.js). Each address is counted once a day, by a hash that's
+      // thrown away after two days.
+      if (req.body && req.body.visit !== undefined) {
+        const kind = ["new", "back", "lapsed"].includes(req.body.visit) ? req.body.visit : "new";
+        if (redis) {
+          const day = new Date().toISOString().split("T")[0];
+          const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
+          const hash = crypto.createHash("sha256").update(ip + day).digest("hex").slice(0, 12);
+          const isNew = await redis.sadd(`visitors:${day}`, hash);
+          if (isNew) {
+            const p = redis.pipeline();
+            p.incr(`views:${day}`);
+            p.hincrby(`visits:${day}`, kind, 1);
+            p.expire(`visits:${day}`, 60 * 60 * 24 * 60);
+            p.expire(`visitors:${day}`, 172800);
+            await p.exec();
+          }
+        }
+        return res.json({ ok: true });
+      }
+
       const { email } = req.body || {};
 
       if (!email || !isValidEmail(email)) {
@@ -145,6 +167,7 @@ export default async function handler(req, res) {
       // Stats endpoint — subscriber count + page view analytics
       const count = await getSubscriberCount();
       let views = {};
+      let returning = null;
       if (redis) {
         try {
           const today = new Date().toISOString().split("T")[0];
@@ -162,6 +185,11 @@ export default async function handler(req, res) {
           }
           const dayCounts = await Promise.all(days.map((d) => redis.get(`views:${d}`)));
           const weekTotal = dayCounts.reduce((sum, v) => sum + (parseInt(v) || 0), 0);
+          // Share of this week's visits that came back within a week of the last one.
+          const kinds = await Promise.all(days.map((d) => redis.hgetall(`visits:${d}`)));
+          const sum = (k) => kinds.reduce((t, h) => t + (parseInt(h?.[k]) || 0), 0);
+          const counted = sum("new") + sum("back") + sum("lapsed");
+          returning = counted ? { week: Math.round((sum("back") / counted) * 100), counted } : null;
           views = {
             today: parseInt(todayViews) || 0,
             yesterday: parseInt(yesterdayViews) || 0,
@@ -175,6 +203,7 @@ export default async function handler(req, res) {
         subscribers: count,
         persistent: !!redis,
         views,
+        returning,
       });
     }
 

@@ -7,29 +7,8 @@ import { groupStories } from "./_lib/cluster.js";
 const cache = { data: null, params: null, ts: 0 };
 const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
-// Server-side unique visitor counter — no cookies, no client JS, no third party
-// Counts once per IP per day using a Redis set. IP is not stored — only used
-// to check if this visitor was already counted today, then discarded.
-async function countPageView(req) {
-  try {
-    const { Redis } = await import("@upstash/redis");
-    const redis = Redis.fromEnv();
-    const today = new Date().toISOString().split("T")[0];
-    const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
-    // Hash the IP so we never store it in readable form
-    const { createHash } = await import("crypto");
-    const hash = createHash("sha256").update(ip + today).digest("hex").slice(0, 12);
-    const isNew = await redis.sadd(`visitors:${today}`, hash);
-    if (isNew) await redis.incr(`views:${today}`);
-    // Expire the visitor set after 48h to save memory
-    await redis.expire(`visitors:${today}`, 172800);
-  } catch {}
-}
-
 export default async function handler(req, res) {
   try {
-    // Count unique visitor (fire-and-forget, don't await)
-    countPageView(req);
     const { source: sourceFilter, category: categoryFilter } = req.query;
     // Same default as the site asks for (limit=1000), so the email and widget see the full window
     // and share the site's cached build.

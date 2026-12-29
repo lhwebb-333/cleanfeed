@@ -421,7 +421,7 @@ export function About({ open, onClose }) {
               { label: "No data sold", detail: "We have no data to sell. We don't collect personal information." },
               { label: "Location (weather)", detail: "If you allow location access, your coordinates are sent to the National Weather Service API to fetch your local forecast. Your location is stored only in your browser's local storage — never on our servers, never shared with third parties. You can deny the prompt and weather simply won't appear." },
               { label: "Local storage only", detail: "Your preferences (theme, filters, muted keywords, selected state, weather location, F/C preference) are saved in your browser's local storage. This data never leaves your device." },
-              { label: "Analytics", detail: "We count daily page views using a simple server-side counter. No cookies, no client-side tracking code, no third-party services. We know how many people visit — not who they are." },
+              { label: "Analytics", detail: "We count visits once a day per browser. Your browser keeps only the date of your last visit, and tells us one word: new, back within a week, or back after longer. No cookies, no identifiers, no third-party services. We know how many people visit and how many come back, not who they are." },
             ].map((item) => (
               <div key={item.label}>
                 <span style={{

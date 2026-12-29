@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { recordVisit } from "../utils/visit";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
@@ -15,7 +16,8 @@ export function LiveCounter() {
         if (data.ok) setStats(data);
       } catch {}
     }
-    load();
+    // Count this visit first, so today's number includes it.
+    recordVisit().finally(load);
     const i = setInterval(load, 5 * 60 * 1000);
     return () => clearInterval(i);
   }, []);
@@ -26,6 +28,7 @@ export function LiveCounter() {
     ["Today", stats.views.today],
     ["Yesterday", stats.views.yesterday],
     ["This week", stats.views.week],
+    ...(stats.returning?.week ? [["Back within a week", `${stats.returning.week}%`]] : []),
     ...(stats.subscribers > 0 ? [["Digest subscribers", stats.subscribers]] : []),
   ];
 
@@ -47,7 +50,7 @@ export function LiveCounter() {
           {rows.map(([label, value]) => (
             <div key={label} className="cf-popover-row">
               <span>{label}</span>
-              <strong>{(value || 0).toLocaleString()}</strong>
+              <strong>{typeof value === "string" ? value : (value || 0).toLocaleString()}</strong>
             </div>
           ))}
         </div>
