@@ -93,7 +93,7 @@ const el = (type, style, ...children) => ({ type, props: { style, children: chil
 export async function renderShareImage(req, res) {
   const story = decode(req.query.d);
   if (!verified(story, req.query.k)) {
-    res.writeHead(302, { Location: "/og-image.png" });
+    res.writeHead(302, { Location: "/og-image-2.png" });
     return res.end();
   }
   const { ImageResponse } = await import("@vercel/og");
