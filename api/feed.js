@@ -2,6 +2,7 @@ import { fetchSource, fetchTopicFeeds, fetchSupplementalFeeds, normalizeForDedup
 import { signArticles } from "./_lib/share.js";
 import { archiveStories } from "./_lib/archive.js";
 import { groupStories } from "./_lib/cluster.js";
+import { savePuzzleCandidates } from "./_lib/puzzle.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
 const cache = { data: null, params: null, ts: 0 };
@@ -155,8 +156,12 @@ export default async function handler(req, res) {
     reclassifyWorld(articles);
     // Sign each story so its share link can be verified (see _lib/share.js).
     signArticles(articles);
-    // Save today's stories for the daily archive pages (never holds the response up long).
-    await Promise.race([archiveStories(articles).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+    // Save today's stories for the daily archive pages, and file away good "Who wrote it?"
+    // stories for days without a fresh one (never holds the response up long).
+    await Promise.race([
+      Promise.all([archiveStories(articles).catch(() => {}), savePuzzleCandidates(articles).catch(() => {})]),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]);
 
     const response = {
       ok: true,

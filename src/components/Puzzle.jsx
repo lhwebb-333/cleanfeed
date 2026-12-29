@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { SOURCE_COLOR_MAP } from "../utils/sources";
 import { shareOrCopy } from "../utils/share";
-import { setPuzzleLock } from "../utils/puzzleLock";
-
-const API_BASE = import.meta.env.VITE_API_URL || "";
+import { setPuzzleLock, loadPuzzle, answeredKey, puzzleWanted } from "../utils/puzzleLock";
 
 // "Who wrote it?": match each real headline to the outlet that wrote it. One a day,
 // the same for everyone. Your answers stay in this browser.
@@ -12,37 +10,26 @@ export function Puzzle() {
   const [picks, setPicks] = useState({});
   const [checked, setChecked] = useState(false);
   const [note, setNote] = useState("");
+  // Folded to one line in the Today panel until you tap Play (or arrive via /who).
+  const [open, setOpen] = useState(puzzleWanted);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener("cleanfeed:puzzle", show);
+    return () => window.removeEventListener("cleanfeed:puzzle", show);
+  }, []);
 
   useEffect(() => {
     let live = true;
-    fetch(`${API_BASE}/api/puzzle`).then((r) => r.json()).then((d) => {
-      if (!live || !d?.ok) return;
+    loadPuzzle().then((d) => {
+      if (!live || !d) return;
       setP(d);
-      let done = false;
       try {
-        const saved = JSON.parse(localStorage.getItem(`cleanfeed-puzzle-${d.day}`) || "null");
-        if (saved) { setPicks(saved); setChecked(true); done = true; }
+        const saved = JSON.parse(localStorage.getItem(answeredKey(d.day)) || "null");
+        if (saved) { setPicks(saved); setChecked(true); }
       } catch {}
-      setPuzzleLock(d.storyLinks, done);
-    }).catch(() => {});
-    // Off the front page there's no puzzle on screen, so nothing stays locked.
-    return () => { live = false; setPuzzleLock([], true); };
+    });
+    return () => { live = false; };
   }, []);
-
-  // thecleanfeed.app/who: once the stories above have loaded and the page has stopped
-  // moving, bring the puzzle into view.
-  useEffect(() => {
-    if (!p || window.location.pathname !== "/who") return;
-    let last = -1, steady = 0, tries = 0;
-    const t = setInterval(() => {
-      const el = document.getElementById("who");
-      const y = el ? el.getBoundingClientRect().top + window.scrollY : -1;
-      steady = y === last && document.querySelector(".cf-top, .cf-beat") ? steady + 1 : 0;
-      last = y;
-      if (steady >= 2 || ++tries > 40) { clearInterval(t); el?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-    }, 250);
-    return () => clearInterval(t);
-  }, [p]);
 
   if (!p) return null;
   const n = p.headlines.length;
@@ -60,7 +47,7 @@ export function Puzzle() {
   const check = () => {
     setChecked(true);
     setPuzzleLock(p.storyLinks, true);
-    try { localStorage.setItem(`cleanfeed-puzzle-${p.day}`, JSON.stringify(picks)); } catch {}
+    try { localStorage.setItem(answeredKey(p.day), JSON.stringify(picks)); } catch {}
   };
   const day = new Date(`${p.day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const share = async () => {
@@ -73,11 +60,16 @@ export function Puzzle() {
   };
 
   return (
-    <section id="who" className="cf-who" aria-labelledby="cf-who-title">
+    <section id="who" className="cf-who cf-who-panel" aria-labelledby="cf-who-title">
       <div className="cf-who-mark">
-        <h2 id="cf-who-title" className="cf-top-title">Who wrote it?</h2>
-        <p className="cf-top-sub">One story, {n} outlets. Match each headline to the outlet that wrote it. A new one every day.</p>
+        <span id="cf-who-title" className="cf-discover-label">Who wrote it?</span>
+        <p className="cf-who-intro">One story, {n} outlets. Match each headline to the outlet that wrote it. A new one every day.</p>
       </div>
+      {!open ? (
+        <div className="cf-who-fold">
+          <button className="cf-btn" onClick={() => setOpen(true)}>{checked ? `You got ${score} of ${n}. See the answers` : "Play today's"}</button>
+        </div>
+      ) : (
       <div className="cf-who-body">
         <ol className="cf-who-list">
           {p.headlines.map((h, i) => {
@@ -117,6 +109,7 @@ export function Puzzle() {
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }

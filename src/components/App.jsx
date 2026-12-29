@@ -11,6 +11,7 @@ import { TopStories } from "./TopStories";
 import { FrontPage } from "./FrontPage";
 import { SetupShare, SetupOffer } from "./Setup";
 import { POLITICS_WORDS, FAMILY_WORDS } from "../utils/setup";
+import { loadPuzzle } from "../utils/puzzleLock";
 import { SearchIcon, CloseIcon, DisclosureIcon } from "./Icons";
 import { timeAgo } from "../utils/time";
 import { useFeed } from "../hooks/useFeed";
@@ -50,10 +51,11 @@ export default function App() {
 
   // Trial: a short front page first, with the full feed one tap away.
   const [view, setViewState] = useState(() => {
-    if (window.location.pathname === "/who") return "front";
     try { return localStorage.getItem("cleanfeed-view") || "front"; } catch { return "front"; }
   });
-  // thecleanfeed.app/who opens straight to today's "Who wrote it?" (see Puzzle.jsx).
+  // Today's "Who wrote it?" loads with the page, so its story's comparison can stay shut
+  // until it's played. thecleanfeed.app/who opens the Today panel at the puzzle.
+  useEffect(() => { loadPuzzle(); }, []);
   const setView = (v) => {
     setViewState(v);
     try { localStorage.setItem("cleanfeed-view", v); } catch {}

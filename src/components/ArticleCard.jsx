@@ -4,7 +4,7 @@ import { storyShareUrl, shareOrCopy } from "../utils/share";
 import { timeAgo } from "../utils/time";
 import { getSourceColor } from "../utils/sources";
 import { CATEGORIES } from "../utils/sources";
-import { usePuzzleLocked } from "../utils/puzzleLock";
+import { usePuzzleLocked, openPuzzle } from "../utils/puzzleLock";
 
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
 
@@ -105,7 +105,7 @@ export function ArticleCard({ article, compact = false }) {
       {links.length > 1 && (
         <div className="cf-coverage">
           {canCompare && locked ? (
-            <a className="cf-coverage-btn" href="#who" onClick={(e) => { stop(e); e.preventDefault(); document.getElementById("who")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <a className="cf-coverage-btn" href="/who" onClick={(e) => { stop(e); e.preventDefault(); openPuzzle(); }}>
               <span className="cf-dots" aria-hidden="true">
                 {links.slice(0, 5).map((sl) => <span key={sl.source} style={{ "--src": getSourceColor(sl.source) }} />)}
               </span>

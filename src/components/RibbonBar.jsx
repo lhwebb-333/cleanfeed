@@ -5,6 +5,7 @@ import { WanderCard } from "./WanderCard";
 import { SOURCES, ALL_SUBSOURCE_NAMES, getSourceColor } from "../utils/sources";
 import { resolveState, US_STATES, LOCAL_COLOR } from "../utils/stateSources";
 import { POLITICS_WORDS, FAMILY_WORDS } from "../utils/setup";
+import { Puzzle } from "./Puzzle";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
@@ -388,10 +389,28 @@ export function FilterRibbon({
 // Middle dot separator, built from its code point.
 const SEP = ` ${String.fromCharCode(0xb7)} `;
 
+// "6:55:12 AM" -> "6:55 am"
+const clock = (t = "") => String(t).replace(/:\d\d(?=\s*[AP]M)/i, "").replace(/\s*AM$/i, " am").replace(/\s*PM$/i, " pm");
+
 export function TodayRibbon({ place = "" }) {
   const { theme } = useTheme();
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
+
+  // "Who wrote it?" lives in this panel: open it on request (a locked story card, or /who).
+  useEffect(() => {
+    const show = () => {
+      setOpen(true);
+      let tries = 0;
+      const t = setInterval(() => {
+        const el = document.getElementById("who");
+        if (el || ++tries > 40) { clearInterval(t); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      }, 150);
+    };
+    window.addEventListener("cleanfeed:puzzle", show);
+    if (window.location.pathname === "/who") setTimeout(show, 600);
+    return () => window.removeEventListener("cleanfeed:puzzle", show);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -415,15 +434,7 @@ export function TodayRibbon({ place = "" }) {
 
   const { date, sun, moon, calendar, history } = data;
 
-  // Build preview — keep it short, 3 items max
-  const previews = [date.short];
-  if (calendar.length > 0) previews.push(calendar[0].text);
-  else if (moon) previews.push(moon);
-  if (sun) {
-    const sr = sun.sunrise.replace(/:00 /," ").replace(/ AM/,"a").replace(/ PM/,"p");
-    const ss = sun.sunset.replace(/:00 /," ").replace(/ AM/,"a").replace(/ PM/,"p");
-    previews.push(`\u2600\uFE0E ${sr}  \u263E ${ss}`);
-  }
+  // Collapsed: just the date and where you are. Everything else is one tap away.
 
   return (
     <div className="cf-today-row" style={{
@@ -442,10 +453,8 @@ export function TodayRibbon({ place = "" }) {
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           flex: 1, minWidth: 0,
         }}>
-          {/* Phones show the place after the date; desktop shows it in the weather pill. */}
-          {previews[0]}
+          {date.short}
           {place && <span className="cf-today-place">{SEP}{place}</span>}
-          {previews.length > 1 ? SEP + previews.slice(1).join(SEP) : ""}
         </span>
       </button>
 
@@ -461,8 +470,8 @@ export function TodayRibbon({ place = "" }) {
             display: "flex", gap: 12, flexWrap: "wrap", color: theme.colors.textMuted,
           }}>
             <span style={{ color: theme.colors.textStrong, fontWeight: 600 }}>{date.full}</span>
-            {sun && <span>{"\u2600\uFE0E"} Sunrise {sun.sunrise}</span>}
-            {sun && <span>{"\u263E"} Sunset {sun.sunset}</span>}
+            {sun && <span>Sunrise {clock(sun.sunrise)}</span>}
+            {sun && <span>Sunset {clock(sun.sunset)}</span>}
             {moon && <span>{moon}</span>}
           </div>
 
@@ -506,6 +515,8 @@ export function TodayRibbon({ place = "" }) {
               )}
             </div>
           )}
+
+          <Puzzle />
 
           <WanderCard state={data.wander} />
 

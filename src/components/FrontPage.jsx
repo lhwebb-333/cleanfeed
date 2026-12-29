@@ -1,6 +1,5 @@
 import { SOURCE_COLOR_MAP } from "../utils/sources";
 import { timeAgo } from "../utils/time";
-import { Puzzle } from "./Puzzle";
 
 // Front page (trial): one line per topic with its top story, then a clear end.
 export function FrontPage({ beats, total, onEverything }) {
@@ -32,8 +31,6 @@ export function FrontPage({ beats, total, onEverything }) {
           </ol>
         </section>
       )}
-
-      <Puzzle />
 
       <div className="cf-front-end">
         <p className="cf-front-end-title">That's the front page.</p>

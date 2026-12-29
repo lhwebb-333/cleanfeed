@@ -174,7 +174,7 @@ button { font: inherit; color: inherit; }
 .cf-panel .ribbon-dropdown { background: var(--bg); }
 .cf-panel .ribbon-label { min-height: 44px; }
 .cf-panel-toggle { display: none; }
-.cf-today-place { display: none; }
+.cf-today-place { color: var(--text-muted); }
 
 /* ---------- Toolbar ---------- */
 .cf-toolbar {
@@ -1235,3 +1235,28 @@ button { font: inherit; color: inherit; }
   .cf-who-body { padding-top: 14px; }
 }
 a.cf-coverage-btn { text-decoration: none; }
+
+/* "Who wrote it?" inside the Today panel */
+.cf-who.cf-who-panel {
+  display: block;
+  margin: 4px 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  scroll-margin-top: calc(var(--toolbar-h, 76px) + 12px);
+}
+.cf-who-panel .cf-who-mark { padding: 0; }
+.cf-who-panel .cf-who-body { padding-top: 8px; }
+.cf-who-intro {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.cf-who-panel .cf-who-headline { font-size: 15px; margin-bottom: 8px; }
+.cf-who-panel .cf-who-item { padding: 10px 0 12px; }
+.cf-who-panel .cf-who-item:first-child { padding-top: 4px; }
+.cf-who-panel .cf-who-score { font-size: 16px; }
+.cf-who-fold { padding-top: 10px; }
