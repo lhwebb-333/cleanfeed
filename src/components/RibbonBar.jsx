@@ -4,6 +4,7 @@ import { DisclosureIcon } from "./Icons";
 import { WanderCard } from "./WanderCard";
 import { SOURCES, ALL_SUBSOURCE_NAMES, getSourceColor } from "../utils/sources";
 import { resolveState, US_STATES, LOCAL_COLOR } from "../utils/stateSources";
+import { POLITICS_WORDS, FAMILY_WORDS } from "../utils/setup";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
@@ -333,8 +334,8 @@ export function FilterRibbon({
           {/* Quick presets */}
           {/* Quick presets — toggle on/off */}
           {(() => {
-            const politicsWords = ["trump", "biden", "election", "democrat", "republican", "congress", "senate", "partisan", "gop", "liberal", "conservative"];
-            const familyWords = ["killed", "murder", "shooting", "stabbing", "assault", "rape", "abuse", "gunman", "massacre", "execution", "torture", "fentanyl", "overdose", "suicide", "bomb", "bombing", "terrorist", "hostage", "graphic", "explicit", "violence"];
+            const politicsWords = POLITICS_WORDS;
+            const familyWords = FAMILY_WORDS;
             const politicsOn = mutedKeywords.some((kw) => politicsWords.includes(kw));
             const familyOn = mutedKeywords.some((kw) => familyWords.includes(kw));
             return (

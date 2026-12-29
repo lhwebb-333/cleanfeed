@@ -9,6 +9,8 @@ import { DigestSignup } from "./DigestSignup";
 import { TopicRail } from "./TopicRail";
 import { TopStories } from "./TopStories";
 import { FrontPage } from "./FrontPage";
+import { SetupShare, SetupOffer } from "./Setup";
+import { POLITICS_WORDS, FAMILY_WORDS } from "../utils/setup";
 import { SearchIcon, CloseIcon, DisclosureIcon } from "./Icons";
 import { timeAgo } from "../utils/time";
 import { useFeed } from "../hooks/useFeed";
@@ -112,8 +114,8 @@ export default function App() {
     }
   }, [searchQuery]);
 
-  const politicsWords = ["trump", "biden", "election", "democrat", "republican", "congress", "senate", "partisan", "gop", "liberal", "conservative"];
-  const familyWords = ["killed", "murder", "shooting", "stabbing", "assault", "rape", "abuse", "gunman", "massacre", "execution", "torture", "fentanyl", "overdose", "suicide", "bomb", "bombing", "terrorist", "hostage", "graphic", "explicit", "violence"];
+  const politicsWords = POLITICS_WORDS;
+  const familyWords = FAMILY_WORDS;
   const politicsOn = mutedKeywords.some((kw) => politicsWords.includes(kw));
   const familyOn = mutedKeywords.some((kw) => familyWords.includes(kw));
   const togglePreset = (on, words) => (on ? words.forEach((kw) => removeMutedKeyword(kw)) : words.forEach((kw) => addMutedKeyword(kw)));
@@ -164,6 +166,7 @@ export default function App() {
       )}
 
       <About open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <SetupOffer />
 
       <Header
         refreshing={refreshing} onRefresh={refresh}
@@ -299,6 +302,8 @@ export default function App() {
               <a href="/day">Past days</a>
               {" · "}
               <a href="/embed/code">Put this on your site</a>
+              {" · "}
+              <SetupShare />
             </p>
           </div>
           <div className="cf-footer-col">
