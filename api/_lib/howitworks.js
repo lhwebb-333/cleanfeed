@@ -18,13 +18,10 @@ const SECTIONS = [
     "The filter goes by each outlet's own labels and by the section a story is filed under, so once in a while one slips through.",
   ]],
   ["What does \"5 outlets\" mean?", [
-    "Five outlets ran their own version of the same story within a day. The site matches them by the less common words their headlines share. On a day when 40 headlines mention Cuba, that word alone won't tie two stories together. Something rarer has to match too.",
-    "Headlines with different numbers, say 18 dead and 8 dead, are usually two different events, so they stay apart.",
-    "If the site isn't sure, it leaves them separate. I'd rather show you the same story twice than bury one story inside another. Tap Compare headlines to see how each outlet worded it.",
+    "Five outlets each ran their own version of the same story. Tap Compare headlines to see how each one worded it.",
   ]],
   ["How does a story get its topic?", [
-    "Mostly from where the outlet filed it. A story at reuters.com/sports goes under Sports. When the link doesn't say, the words in the headline and the first line decide.",
-    "A few fixed rules sit on top. A deadly crowd crush at a concert is news, not Entertainment. A Phys.org story stays in Science. A story only goes under U.S. when it's plainly about America, so \"US strikes Cuba\" is World.",
+    "Each story goes under one topic, like World, U.S., Sports or Science, usually the section the outlet filed it under. To see only certain topics, tap them at the top of Every story.",
   ]],
   ["What are Today's biggest stories?", [
     "The five stories the most outlets covered in the last 24 hours. It's a count, and it's the same for everyone.",
@@ -32,7 +29,6 @@ const SECTIONS = [
   ]],
   ["What's \"Who wrote it?\"", [
     "Once a day the site picks a story that three or more outlets covered and asks you to match each headline to the outlet that wrote it.",
-    "It skips anything about deaths, violence or war. Those don't belong in a game.",
   ]],
   ["What do you know about me?", [
     "Very little. There are no accounts, ads, tracking pixels or analytics cookies, and nothing gets sold. Your settings stay in your browser.",
@@ -40,7 +36,7 @@ const SECTIONS = [
     "For the weather, your location goes to the National Weather Service to look up the forecast and isn't saved. If you don't share it, the site guesses your city from your connection and doesn't save that either.",
   ]],
   ["What if it gets something wrong?", [
-    "It will, now and then. Every Monday a check runs over the feed and emails me anything that looks off, like an outlet attached to the wrong story or a tragedy filed under Sports. Then I fix it.",
+    "Sometimes a story lands under the wrong topic, or two different stories get lumped together. I check for that every week and fix it.",
   ]],
 ];
 
