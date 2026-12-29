@@ -90,7 +90,7 @@ export default async function handler(req, res) {
       // thrown away after two days.
       if (req.body && req.body.visit !== undefined) {
         const kind = ["new", "back", "lapsed"].includes(req.body.visit) ? req.body.visit : "new";
-        if (redis) {
+        if (redis) try {
           const day = new Date().toISOString().split("T")[0];
           const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "unknown";
           const hash = crypto.createHash("sha256").update(ip + day).digest("hex").slice(0, 12);
@@ -103,6 +103,8 @@ export default async function handler(req, res) {
             p.expire(`visitors:${day}`, 172800);
             await p.exec();
           }
+        } catch (e) {
+          console.warn("[Visit] not counted:", e.message);
         }
         return res.json({ ok: true });
       }

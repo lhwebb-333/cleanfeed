@@ -3,6 +3,9 @@ import { LayersIcon, ChevronIcon, ShareIcon } from "./Icons";
 import { storyShareUrl, shareOrCopy } from "../utils/share";
 import { timeAgo } from "../utils/time";
 import { getSourceColor } from "../utils/sources";
+import { CATEGORIES } from "../utils/sources";
+
+const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
 
 const SOURCE_INFO = {
   "Reuters": "International wire service, founded 1851. Part of Thomson Reuters. Governed by the Thomson Reuters Trust Principles.",
@@ -70,7 +73,7 @@ export function ArticleCard({ article, compact = false }) {
           <span className="cf-source-dot" aria-hidden="true" />
           {article.source}
         </span>
-        {article.category && <span className="cf-category">{article.category}</span>}
+        {article.category && <span className="cf-category">{CATEGORY_LABEL[article.category] || article.category}</span>}
         {article.serendipity && <span className="cf-badge cf-badge-discover">Discover</span>}
         <time className="cf-time" dateTime={article.pubDate} title={clockTime(article.pubDate)}>
           {timeAgo(article.pubDate)}
