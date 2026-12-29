@@ -1,7 +1,8 @@
 // Daily archive: thecleanfeed.app/day/2026-12-28, /day (index), /day/sitemap.xml
 //
 // Each feed rebuild saves that day's stories into a Redis hash per Eastern-time date
-// (one field per story, keyed by a hash of its link, so re-saving is harmless).
+// (one field per story, keyed by outlet and headline, so re-saving is harmless and a story
+// first seen with a Google News link is replaced once its real publisher link is known).
 // Pages are rendered from that store. Without Redis configured (local preview), an
 // in-memory store stands in so the pages can still be checked.
 import { createHash } from "node:crypto";
@@ -26,7 +27,9 @@ export function etDate(d) {
   return dt.toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // YYYY-MM-DD
 }
 
-const storyId = (link) => createHash("sha1").update(link).digest("hex").slice(0, 12);
+const isGoogleLink = (u = "") => /^https?:\/\/news\.google\.com\//.test(u);
+const headlineKey = (s, t) => `${s}|${String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60)}`;
+const storyId = (a) => createHash("sha1").update(headlineKey(a.source, a.title)).digest("hex").slice(0, 12);
 const compact = (a) => ({
   t: a.title, s: a.source, u: a.link, c: a.category || "world", p: a.pubDate,
   n: a.sourceLinks?.length > 1 ? a.sourceLinks.length : undefined,
@@ -41,11 +44,21 @@ export async function archiveStories(articles) {
     if (!a.title || !a.link || a.type === "financial-data") continue;
     const day = etDate(a.pubDate);
     if (day !== today && day !== yesterday) continue;
-    (byDay[day] ||= {})[storyId(a.link)] = JSON.stringify(compact(a));
+    (byDay[day] ||= {})[storyId(a)] = JSON.stringify(compact(a));
   }
   const redis = await getRedis();
   for (const [day, fields] of Object.entries(byDay)) {
     if (redis) {
+      // Never let a Google News link overwrite a real publisher link saved earlier.
+      const googleIds = Object.keys(fields).filter((id) => isGoogleLink(JSON.parse(fields[id]).u));
+      if (googleIds.length) {
+        const got = (await redis.hmget(`day:${day}`, ...googleIds)) || {};
+        googleIds.forEach((id, i) => {
+          const prev = Array.isArray(got) ? got[i] : got[id];
+          const saved = typeof prev === "string" ? JSON.parse(prev) : prev;
+          if (saved?.u && !isGoogleLink(saved.u)) delete fields[id];
+        });
+      }
       // One round trip to save, then record the day's story count so the index and
       // sitemap can read every count in a single call.
       const p = redis.pipeline();
@@ -72,10 +85,16 @@ export async function getDay(day) {
   } else {
     values = [...(memory.get(day)?.values() || [])];
   }
-  return values
-    .map((v) => (typeof v === "string" ? JSON.parse(v) : v))
-    .filter((s) => s && s.t && s.u)
-    .sort((a, b) => new Date(a.p) - new Date(b.p));
+  // One entry per outlet and headline, preferring the real publisher link (older saves were
+  // keyed by link, so the same story can be stored twice).
+  const best = new Map();
+  for (const s of values.map((v) => (typeof v === "string" ? JSON.parse(v) : v))) {
+    if (!s || !s.t || !s.u) continue;
+    const k = headlineKey(s.s, s.t);
+    const prev = best.get(k);
+    if (!prev || (isGoogleLink(prev.u) && !isGoogleLink(s.u))) best.set(k, s);
+  }
+  return [...best.values()].sort((a, b) => new Date(a.p) - new Date(b.p));
 }
 
 async function listDays(limit = 90) {
