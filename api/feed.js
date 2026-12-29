@@ -4,6 +4,7 @@ import { archiveStories } from "./_lib/archive.js";
 import { groupStories } from "./_lib/cluster.js";
 import { savePuzzleCandidates } from "./_lib/puzzle.js";
 import { keepFirstSeen } from "./_lib/firstseen.js";
+import { withLastGood } from "./_lib/lastgood.js";
 import { saveCompareCandidates } from "./_lib/classroom.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
@@ -35,6 +36,16 @@ export default async function handler(req, res) {
     // Check source health — detect Google News RSS failures
     const sourceHealth = {};
     const googleProxiedSources = ["reuters", "ap"]; // These depend on Google News RSS
+    // Reuters and AP come through Google News, which sometimes rate-limits us: top them up
+    // from the last good fetch instead of dropping the outlet (see _lib/lastgood.js).
+    await Promise.all(sourceKeys.map(async (key, i) => {
+      if (!googleProxiedSources.includes(key)) return;
+      const r = sourceResults[i];
+      const got = r.status === "fulfilled" ? r.value : [];
+      const { articles: kept, toppedUp } = await withLastGood(key, got);
+      if (toppedUp) console.warn(`[Feed] ${key}: ${got.length} fresh, ${toppedUp} kept from the last good fetch`);
+      sourceResults[i] = { status: "fulfilled", value: kept };
+    }));
     for (let i = 0; i < sourceKeys.length; i++) {
       const key = sourceKeys[i];
       const result = sourceResults[i];
