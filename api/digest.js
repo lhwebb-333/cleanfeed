@@ -273,7 +273,7 @@ export async function buildDigest({ at } = {}) {
 
   // Yesterday's biggest story in each topic, one line each
   if (byTopic.length) {
-    rows += sectionHead("Yesterday's biggest story in each topic", esc(yesterdayLabel));
+    rows += sectionHead("Across the beats", `The top story on each one, ${esc(yesterdayLabel)}.`);
     rows += `<tr><td style="padding-top:8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${byTopic.map((t, i) => topicRow(t.label, t.a, i === 0)).join("")}</table></td></tr>`;
   }
 
