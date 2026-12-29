@@ -38,8 +38,14 @@ export default async function handler(req, res) {
     const monthly = new Date().getUTCDate() === 1
       ? import("./_lib/wander.js").then((m) => m.runMonthly()).catch((e) => ({ error: e.message }))
       : null;
+    // On Mondays, a check that story grouping, topics and duplicates haven't drifted
+    // (see _lib/quality.js); the report goes to WANDER_REVIEW_EMAIL.
+    const weekly = new Date().getUTCDay() === 1
+      ? import("./_lib/quality.js").then((m) => m.runWeeklyCheck()).then(({ html, ...r }) => r).catch((e) => ({ error: e.message }))
+      : null;
     const finish = async (status, body) => {
       if (monthly) body.wander = await monthly;
+      if (weekly) body.weekly = await weekly;
       return res.status(status).json(body);
     };
 

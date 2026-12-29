@@ -343,6 +343,14 @@ const KEYWORD_MATCHERS = Object.fromEntries(Object.entries(CATEGORY_KEYWORDS).ma
   return [cat, kept.map((k) => new RegExp(`(^|[^a-z0-9])${escapeRe(k)}(s|es)?(?![a-z0-9])`))];
 }));
 
+// Keyword scores per topic for a headline and recap (used by the weekly check).
+export function topicScores(title = "", description = "") {
+  const text = `${title} ${description}`.toLowerCase();
+  const scores = {};
+  for (const [cat, matchers] of Object.entries(KEYWORD_MATCHERS)) scores[cat] = matchers.filter((re) => re.test(text)).length;
+  return scores;
+}
+
 // Outlets that only cover one subject. Their stories keep that subject unless another
 // subject clearly wins.
 const SPECIALIST_SOURCES = new Set(["Phys.org", "Nature", "STAT News", "KFF Health", "Ars Technica", "MIT Tech Review", "Smithsonian", "Atlas Obscura"]);
@@ -791,7 +799,11 @@ function isUSStory(a) {
 
 // Deaths and disasters are hard news even when they happen at a concert, a stadium or a
 // company: "crowd crush kills 21 at rap concert" is not entertainment.
-const HARD_NEWS_RE = /(^|[^a-z])(kills?|killed|death toll|crush|stampede|shooting|stabbing|wounded|explosion|massacre|gunmen|hostages?)(?![a-z])/i;
+const HARD_NEWS_RE = /(^|[^a-z])(kills?|killed|death toll|crowd crush|stampede|massacre|gunmen|hostages?)(?![a-z])|(^|[^a-z0-9])\d+ (die|dead)(?![a-z])/i;
+// Words that are hard news in an entertainment or business story but everyday sports talk
+// ("shooting guard", "second-period explosion").
+const HARD_NEWS_NOT_SPORTS_RE = /(^|[^a-z])(shooting|stabbing|wounded|explosion|crush)(?![a-z])/i;
+export const isHardNews = (topic, title = "") => HARD_NEWS_RE.test(title) || (topic !== "sports" && HARD_NEWS_NOT_SPORTS_RE.test(title));
 const SOFT_TOPICS = new Set(["entertainment", "sports", "financial"]);
 
 // Second pass over every story, now that links and recaps are in hand:
@@ -806,7 +818,7 @@ export function reclassifyWorld(articles) {
     const section = sectionCategory(a.link);
     let next = section || a.category;
     if (!section && next === "world" && a.description) next = classifyArticle(a.title, a.description, "world");
-    if (SOFT_TOPICS.has(next) && section !== next && HARD_NEWS_RE.test(a.title || "")) next = "world";
+    if (SOFT_TOPICS.has(next) && section !== next && isHardNews(next, a.title)) next = "world";
     if (next === "world" && isUSStory(a)) next = "us";
     if (next !== before) { a.category = next; moved++; }
   }

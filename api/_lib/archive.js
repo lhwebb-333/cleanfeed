@@ -76,6 +76,15 @@ export async function archiveStories(articles) {
   }
 }
 
+// Raw counts for one day, before duplicates are merged (used by the weekly check).
+export async function dayStats(day) {
+  const redis = await getRedis();
+  const values = redis ? Object.values((await redis.hgetall(`day:${day}`)) || {}) : [...(memory.get(day)?.values() || [])];
+  const rows = values.map((v) => (typeof v === "string" ? JSON.parse(v) : v)).filter((r) => r && r.t);
+  const keys = new Set(rows.map((r) => headlineKey(r.s, r.t)));
+  return { saved: rows.length, stories: keys.size, repeats: rows.length - keys.size, googleLinks: rows.filter((r) => isGoogleLink(r.u)).length };
+}
+
 export async function getDay(day) {
   const redis = await getRedis();
   let values = [];
