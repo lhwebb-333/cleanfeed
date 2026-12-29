@@ -1,371 +1,358 @@
-// Daily digest — morning briefing email
-// Scannable in 90 seconds. Not a feed dump — a briefing.
+// Daily digest: the morning email, laid out like the site.
+// Masthead, markets, Today's biggest stories (2px verdigris rules), the night hour by hour,
+// then the Today discoveries (Worth your time, From Wikipedia, Wander).
+// It reads the site's own feed, so the recaps, outlet headlines and topics match what
+// readers see on thecleanfeed.app.
 // No tracking pixels. No click tracking. No engagement metrics.
 
-import { fetchSource, fetchTopicFeeds, fetchSupplementalFeeds, normalizeForDedup, SOURCES } from "./_lib/shared.js";
+import { CATEGORIES } from "./_lib/shared.js";
+import WANDER_SITES from "./_lib/wander-sites.js";
+import { SOURCE_COLOR_MAP } from "../src/utils/sources.js";
 
-// In-memory cache — survives across warm Vercel invocations
+const SITE = "https://thecleanfeed.app";
+const TZ = "America/New_York";
+
+// In-memory cache: survives across warm Vercel invocations
 const cache = { data: null, ts: 0 };
-const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+const CACHE_TTL = 10 * 60 * 1000;
 
-function escapeHtml(str) {
-  return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function timeAgo(dateStr) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const hrs = Math.floor(diff / 3600000);
-  if (hrs < 1) return "just now";
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
-
-const SOURCE_COLORS = {
-  Reuters: "#FF8C00", "AP News": "#4A90D9", BBC: "#C1272D", NPR: "#5BBD72",
-  "The Hill": "#1E88E5", PBS: "#1976D2", CSM: "#1565C0", Bloomberg: "#7B1FA2",
-  DW: "#0097A7", "France 24": "#2E7D32",
-  "Phys.org": "#4FC3F7", Nature: "#E53935", "KFF Health": "#AB47BC",
-  "STAT News": "#00ACC1", "Ars Technica": "#FF7043", "MIT Tech Review": "#EC407A",
-  Smithsonian: "#B8860B", "Atlas Obscura": "#C97E4A",
-  FRED: "#607D8B", SEC: "#607D8B", BLS: "#607D8B", Treasury: "#607D8B", Fed: "#607D8B",
+// Site tokens (src/styles/theme.js), light and dark.
+const C = {
+  bg: "#F1F2EE", surface: "#FAFAF7", border: "#D8DCD5", borderSubtle: "#E4E7E1",
+  text: "#26313B", strong: "#17222D", muted: "#56616B", faint: "#7A848D",
+  accent: "#1E6F66", up: "#2E7D4F", down: "#B2433B",
 };
+const D = {
+  bg: "#0F161D", surface: "#16202A", border: "#26323D", borderSubtle: "#1D2832",
+  text: "#D9DED9", strong: "#F2F3EE", muted: "#A2ACB4", faint: "#7D8892",
+  accent: "#72C2B4", up: "#6CC08B", down: "#E8817A",
+};
+const SERIF = "'Newsreader', Georgia, 'Times New Roman', serif";
+const MONO = "'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace";
+const FONT_LINK = "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=JetBrains+Mono:wght@400..700&display=swap";
 
-const STOP = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","has","have","had","not","its","it","with","from","by","as","this","that","says","said","say","new","up","down","out","just","also","now"]);
-function getWords(title) {
-  return title.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/)
-    .map(w => w.replace(/s$/, "")) // strip trailing s (possessives + basic plurals)
-    .filter(w => w.length > 2 && !STOP.has(w));
+const CAT_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
+
+function esc(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function findMultiSourceStories(articles, cutoffMs) {
-  const cutoff = Date.now() - cutoffMs;
-  const recent = articles.filter(a => new Date(a.pubDate).getTime() > cutoff);
-  const checked = new Set();
-  const stories = [];
+function trim(text, max) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:.\s]+$/, "")}&hellip;`;
+}
 
-  for (let i = 0; i < recent.length; i++) {
-    if (checked.has(i)) continue;
-    const a = recent[i];
-    const aWords = new Set(getWords(a.title));
-    if (aWords.size < 3) continue;
-    const sources = new Set([a.source]);
-    const sourceLinks = [{ source: a.source, link: a.link }];
+const color = (source) => SOURCE_COLOR_MAP[source] || "#6B7F8C";
+const outletCount = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
 
-    for (let j = i + 1; j < recent.length; j++) {
-      if (checked.has(j) || sources.has(recent[j].source)) continue;
-      const bWords = getWords(recent[j].title);
-      const overlap = bWords.filter(w => aWords.has(w)).length;
-      if (overlap >= 3 && overlap / Math.min(aWords.size, bWords.length) >= 0.35) {
-        sources.add(recent[j].source);
-        sourceLinks.push({ source: recent[j].source, link: recent[j].link });
-        checked.add(j);
+function clock(dateStr) {
+  return new Date(dateStr).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ })
+    .replace(" AM", " am").replace(" PM", " pm");
+}
+function etDate(ms) {
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ });
+}
+function etHour(ms) {
+  return Number(new Date(ms).toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: TZ })) % 24;
+}
+
+// Signed link to the story's share page, which lays out how each outlet headlined it.
+function compareUrl(a) {
+  if (!a.shareKey) return null;
+  const others = (a.sourceLinks || []).filter((sl) => sl.source !== a.source);
+  const payload = {
+    t: a.title, s: a.source, u: a.link, p: a.pubDate,
+    r: (a.description || "").slice(0, 240),
+    o: others.map((o) => [o.source, o.title || "", o.link]),
+  };
+  return `${SITE}/s?d=${Buffer.from(JSON.stringify(payload)).toString("base64url")}&k=${a.shareKey}`;
+}
+
+async function getJson(path) {
+  try {
+    const res = await fetch(`${SITE}${path}`, { headers: { "user-agent": "cleanfeed-digest" } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// ---------- Pieces ----------
+
+const rule = (w, cls, c) => `<div class="${cls}" style="height:${w}px;line-height:${w}px;font-size:0;background:${c};">&nbsp;</div>`;
+
+function card(a, { dekMax, first }) {
+  const n = outletCount(a);
+  const cat = CAT_LABEL[a.category] || "";
+  const dek = a.description ? trim(a.description, dekMax) : "";
+  const cmp = n >= 2 ? compareUrl(a) : null;
+  const dots = n >= 2
+    ? [...new Set(a.sourceLinks.map((sl) => sl.source))].slice(0, 6).map((s, i) =>
+      `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color(s)};${i ? "margin-left:-2px;" : ""}border:2px solid ${C.bg};vertical-align:middle;" class="cf-dot"></span>`).join("")
+    : "";
+  return `
+  <tr><td class="${first ? "" : "cf-line-subtle"}" style="padding:20px 0 22px;${first ? "" : `border-top:1px solid ${C.borderSubtle};`}">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:${MONO};font-size:11px;font-weight:500;"><tr>
+      <td style="color:${color(a.source)};font-weight:600;white-space:nowrap;">
+        <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${color(a.source)};margin-right:6px;vertical-align:middle;"></span>${esc(a.source)}${cat ? `<span class="cf-faint" style="color:${C.faint};font-weight:500;margin-left:12px;">${esc(cat)}</span>` : ""}
+      </td>
+      <td class="cf-faint" align="right" style="color:${C.faint};white-space:nowrap;">${clock(a.pubDate)}</td>
+    </tr></table>
+    <a href="${esc(a.link)}" class="cf-strong" style="display:block;margin-top:9px;font-family:${SERIF};font-size:19px;font-weight:500;font-variation-settings:'opsz' 36,'wght' 500;line-height:1.24;letter-spacing:-0.014em;color:${C.strong};text-decoration:none;">${esc(a.title)}</a>
+    ${dek ? `<p class="cf-muted" style="margin:9px 0 0;font-family:${SERIF};font-size:14px;font-variation-settings:'opsz' 16,'wght' 400;line-height:1.55;color:${C.muted};">${dek}</p>` : ""}
+    ${n >= 2 ? `<p style="margin:12px 0 0;font-family:${MONO};font-size:11px;font-weight:500;">
+      ${dots}<span class="cf-accent" style="color:${C.accent};font-weight:600;margin-left:8px;vertical-align:middle;">${n} outlets</span>${cmp ? `<a href="${esc(cmp)}" class="cf-muted" style="color:${C.muted};margin-left:12px;vertical-align:middle;text-decoration:underline;text-underline-offset:3px;">Compare headlines</a>` : ""}
+    </p>` : ""}
+  </td></tr>`;
+}
+
+function sectionHead(title, sub) {
+  return `
+  <tr><td style="padding:20px 0 4px;">
+    <h2 class="cf-strong" style="margin:0;font-family:${SERIF};font-size:19px;font-weight:500;font-variation-settings:'opsz' 24,'wght' 500;line-height:1.15;letter-spacing:-0.01em;color:${C.strong};">${esc(title)}</h2>
+    ${sub ? `<p class="cf-faint" style="margin:7px 0 0;font-family:${MONO};font-size:11px;line-height:1.5;color:${C.faint};">${sub}</p>` : ""}
+  </td></tr>`;
+}
+
+function hourHead(ms, count, today) {
+  const h = etHour(ms);
+  const num = h % 12 === 0 ? 12 : h % 12;
+  const day = etDate(ms) === today ? "" : "Yesterday";
+  return `
+  <tr><td class="cf-line" style="padding:14px 0 2px;border-top:1px solid ${C.border};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:baseline;white-space:nowrap;">
+        <span class="cf-strong" style="font-family:${SERIF};font-size:34px;font-weight:300;font-variation-settings:'opsz' 72,'wght' 300;line-height:0.9;letter-spacing:-0.045em;color:${C.strong};">${num}</span><span class="cf-muted" style="font-family:${SERIF};font-size:14px;font-style:italic;margin-left:5px;color:${C.muted};">${h < 12 ? "am" : "pm"}</span>${day ? `<span class="cf-accent" style="font-family:${MONO};font-size:11px;font-weight:600;color:${C.accent};margin-left:12px;">${day}</span>` : ""}
+      </td>
+      <td class="cf-faint" align="right" style="vertical-align:baseline;font-family:${MONO};font-size:11px;color:${C.faint};white-space:nowrap;">${count} ${count === 1 ? "story" : "stories"}</td>
+    </tr></table>
+  </td></tr>`;
+}
+
+function discoverItem(label, title, text, link) {
+  return `
+  <tr><td style="padding:0 0 10px;">
+    <a href="${esc(link)}" class="cf-surface" style="display:block;padding:13px 15px;border:1px solid ${C.border};border-radius:10px;background:${C.surface};text-decoration:none;">
+      <span class="cf-accent" style="display:block;font-family:${MONO};font-size:11px;font-weight:600;color:${C.accent};">${esc(label)}</span>
+      <span class="cf-strong" style="display:block;margin-top:5px;font-family:${SERIF};font-size:16px;font-weight:500;font-variation-settings:'opsz' 18,'wght' 500;line-height:1.3;color:${C.strong};">${esc(title)}</span>
+      ${text ? `<span class="cf-muted" style="display:block;margin-top:5px;font-family:${SERIF};font-size:13px;line-height:1.45;color:${C.muted};">${trim(text, 170)}</span>` : ""}
+    </a>
+  </td></tr>`;
+}
+
+function marketsRow(m) {
+  if (!m?.ok || !m.indices?.length) return "";
+  const items = m.indices.slice(0, 6).map((idx) => {
+    const up = idx.direction === "up", down = idx.direction === "down";
+    const c = up ? C.up : down ? C.down : C.faint;
+    const cls = up ? "cf-up" : down ? "cf-down" : "cf-faint";
+    const price = idx.price >= 1000 ? idx.price.toLocaleString("en-US", { maximumFractionDigits: 0 }) : idx.price.toFixed(2);
+    return `<span style="display:inline-block;margin:0 16px 4px 0;white-space:nowrap;"><span class="cf-faint" style="color:${C.faint};">${esc(idx.short)}</span> <span class="cf-strong" style="color:${C.strong};font-weight:600;">${price}</span> <span class="${cls}" style="color:${c};">${up ? "&#9650;" : down ? "&#9660;" : ""}${Math.abs(idx.changePct || 0).toFixed(1)}%</span></span>`;
+  }).join("");
+  const state = { REGULAR: "Market open", PRE: "Pre-market", POST: "After hours" }[m.marketState] || "Market closed";
+  return `
+  <tr><td class="cf-line" style="padding:12px 0 8px;border-top:1px solid ${C.border};font-family:${MONO};font-size:11px;line-height:1.7;">
+    ${items}<span class="cf-faint" style="display:inline-block;color:${C.faint};">${state}</span>
+  </td></tr>`;
+}
+
+// Same rule as the site's pinned section: the stories the most outlets covered in 24 hours.
+function pickTop(articles) {
+  const cutoff = Date.now() - 24 * 3600e3;
+  const ranked = articles
+    .filter((a) => new Date(a.pubDate).getTime() >= cutoff && outletCount(a) >= 2)
+    .sort((a, b) => outletCount(b) - outletCount(a) || new Date(b.pubDate) - new Date(a.pubDate));
+  const three = ranked.filter((a) => outletCount(a) >= 3);
+  return (three.length >= 3 ? three : ranked).slice(0, 5);
+}
+
+// The night hour by hour: up to 2 stories an hour (12 in all), the most-covered first, mixing topics,
+// with sports capped so the overnight games don't crowd out the news.
+function pickHours(articles, skip) {
+  const cutoff = Date.now() - 10 * 3600e3;
+  const pool = articles.filter((a) => !skip.has(a) && new Date(a.pubDate).getTime() >= cutoff);
+  const byHour = new Map();
+  for (const a of pool) {
+    const t = new Date(a.pubDate).getTime();
+    const key = `${etDate(t)} ${String(etHour(t)).padStart(2, "0")}`;
+    if (!byHour.has(key)) byHour.set(key, []);
+    byHour.get(key).push(a);
+  }
+  let sports = 0, total = 0;
+  const hours = [];
+  for (const key of [...byHour.keys()].sort().reverse()) {
+    const items = byHour.get(key).sort((a, b) => outletCount(b) - outletCount(a) || (b.description?.length || 0) - (a.description?.length || 0));
+    const chosen = [], cats = new Set();
+    for (const pass of [0, 1]) {
+      for (const a of items) {
+        if (chosen.length >= 2 || total + chosen.length >= 12) break;
+        if (chosen.includes(a) || (pass === 0 && cats.has(a.category))) continue;
+        if (a.category === "sports" && sports >= 3) continue;
+        if (a.category === "sports") sports++;
+        chosen.push(a);
+        cats.add(a.category);
       }
     }
+    if (!chosen.length) continue;
+    chosen.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+    total += chosen.length;
+    hours.push({ ms: new Date(chosen[0].pubDate).getTime(), items: chosen });
+  }
+  return hours;
+}
 
-    if (sources.size >= 2) {
-      stories.push({
-        title: a.title, sources: [...sources], sourceCount: sources.size,
-        pubDate: a.pubDate, link: a.link, sourceLinks, category: a.category,
-      });
+// One Wander stop a day, the same for every reader. Skips sites that need a mouse or keyboard.
+function wanderStop(day, down) {
+  const list = WANDER_SITES.filter((s) => !s.desktop && !down.has(s.url));
+  let h = 0;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return list[h % list.length];
+}
+
+const DARK_CSS = `
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .cf-bg { background: ${D.bg} !important; }
+  .cf-surface { background: ${D.surface} !important; border-color: ${D.border} !important; }
+  .cf-strong { color: ${D.strong} !important; }
+  .cf-text { color: ${D.text} !important; }
+  .cf-muted { color: ${D.muted} !important; }
+  .cf-faint { color: ${D.faint} !important; }
+  .cf-accent { color: ${D.accent} !important; }
+  .cf-up { color: ${D.up} !important; }
+  .cf-down { color: ${D.down} !important; }
+  .cf-line { border-color: ${D.border} !important; }
+  .cf-line-subtle { border-color: ${D.borderSubtle} !important; }
+  .cf-rule { background: ${D.accent} !important; }
+  .cf-dot { border-color: ${D.bg} !important; }
+}`;
+
+export async function buildDigest() {
+  const [feed, markets, today] = await Promise.all([getJson("/api/feed"), getJson("/api/markets"), getJson("/api/today")]);
+  const articles = (feed?.articles || []).filter((a) => a.title && a.link && a.pubDate);
+  if (!articles.length) throw new Error("feed unavailable");
+
+  const now = Date.now();
+  const todayStr = etDate(now);
+  const dateStr = new Date(now).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
+  const yesterday = etDate(now - 86400e3);
+  const yesterdayLabel = new Date(now - 86400e3).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
+  const outlets = new Set(articles.map((a) => a.source)).size;
+
+  const top = pickTop(articles);
+  const hours = pickHours(articles, new Set(top));
+  const morning = etHour(now) < 12;
+  const down = new Set(today?.wander?.down || []);
+  const stop = wanderStop(todayStr, down);
+
+  let rows = "";
+
+  // Masthead
+  rows += `
+  <tr><td style="padding:0 0 20px;">
+    <div class="cf-strong" style="font-family:${SERIF};font-size:32px;font-weight:600;font-variation-settings:'opsz' 72,'wght' 600;line-height:0.95;letter-spacing:-0.028em;color:${C.strong};">Clean Feed</div>
+    <div class="cf-muted" style="margin-top:9px;font-family:${SERIF};font-size:14px;font-style:italic;font-variation-settings:'opsz' 18,'wght' 400;color:${C.muted};">Your morning briefing. News with nothing else.</div>
+    <div class="cf-faint" style="margin-top:12px;font-family:${MONO};font-size:11px;color:${C.faint};">${esc(dateStr)}</div>
+  </td></tr>`;
+
+  rows += marketsRow(markets);
+
+  // Today's biggest stories, between two accent rules
+  if (top.length) {
+    rows += `<tr><td style="padding-top:18px;">${rule(2, "cf-rule", C.accent)}</td></tr>`;
+    rows += sectionHead("Today's biggest stories", `The ${top.length} stories the most outlets covered in the last 24 hours.`);
+    rows += `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${top.map((a, i) => card(a, { dekMax: 200, first: i === 0 })).join("")}</table></td></tr>`;
+    rows += `<tr><td>${rule(2, "cf-rule", C.accent)}</td></tr>`;
+  }
+
+  // The night, hour by hour
+  if (hours.length) {
+    rows += sectionHead(morning ? "Overnight, hour by hour" : "The last few hours", "Newest first. Times are Eastern.");
+    rows += `<tr><td style="padding-top:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">`;
+    for (const h of hours) {
+      rows += hourHead(h.ms, h.items.length, todayStr);
+      rows += h.items.map((a, i) => card(a, { dekMax: 170, first: i === 0 })).join("");
     }
+    rows += `</table></td></tr>`;
   }
 
-  // Dedup
-  const deduped = [];
-  for (const s of stories) {
-    const sWords = new Set(getWords(s.title));
-    const isDupe = deduped.some(e => {
-      const eWords = getWords(e.title);
-      const overlap = eWords.filter(w => sWords.has(w)).length;
-      return overlap >= 3 && overlap / Math.min(sWords.size, eWords.length) >= 0.3;
-    });
-    if (!isDupe) deduped.push(s);
+  // Today: something different
+  const disc = [];
+  if (today?.worth?.link) disc.push(discoverItem(`Worth your time${today.worth.source ? `, from ${today.worth.source}` : ""}`, today.worth.title, today.worth.description, today.worth.link));
+  if (today?.featured?.link) disc.push(discoverItem("From Wikipedia", today.featured.title, today.featured.extract, today.featured.link));
+  if (stop) disc.push(discoverItem("Wander", stop.name, stop.about, stop.url));
+  if (disc.length) {
+    rows += `<tr><td class="cf-line" style="padding-top:8px;border-top:1px solid ${C.border};"></td></tr>`;
+    rows += sectionHead("Something different", "One long read, Wikipedia's article of the day, and a corner of the web worth a look.");
+    rows += `<tr><td style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${disc.join("")}</table></td></tr>`;
   }
 
-  return deduped.sort((a, b) => b.sourceCount - a.sourceCount || new Date(b.pubDate) - new Date(a.pubDate));
-}
-
-function articleHtml(a, accent) {
-  const color = SOURCE_COLORS[a.source] || "#888";
-  return `<div style="margin-bottom:14px;">
-    <p style="font-family:monospace;font-size:9px;margin:0 0 2px;">
-      <span style="color:${color};font-weight:700;">${escapeHtml(a.source)}</span>
-      <span style="color:#999;margin-left:6px;">${timeAgo(a.pubDate)}</span>
-      ${a.sourceCount ? `<span style="color:${accent || '#FF8C00'};margin-left:6px;font-weight:700;">${a.sourceCount}+ sources</span>` : ""}
+  // Footer
+  const link = (href, text) => `<a href="${href}" class="cf-accent" style="color:${C.accent};text-decoration:underline;text-underline-offset:3px;">${text}</a>`;
+  rows += `
+  <tr><td class="cf-line" style="padding:22px 0 0;border-top:1px solid ${C.border};">
+    <p class="cf-text" style="margin:0 0 10px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${C.text};">
+      Scores, weather and markets update live on ${link(SITE, "thecleanfeed.app")}. Every story from yesterday, in the order it happened: ${link(`${SITE}/day/${yesterday}`, esc(yesterdayLabel))}.
     </p>
-    <a href="${escapeHtml(a.link)}" style="color:#111;text-decoration:none;font-size:15px;line-height:1.45;font-weight:500;font-family:Georgia,serif;">
-      ${escapeHtml(a.title)}
-    </a>
-    ${a.sourceLinks?.length > 1 ? `<p style="margin:4px 0 0;">${a.sourceLinks.map(sl =>
-      `<a href="${escapeHtml(sl.link)}" style="font-family:monospace;font-size:8px;color:${SOURCE_COLORS[sl.source] || '#888'};text-decoration:none;padding:1px 4px;border:1px solid ${(SOURCE_COLORS[sl.source] || '#888')}40;border-radius:3px;margin-right:4px;">${escapeHtml(sl.source)}</a>`
-    ).join("")}</p>` : ""}
-  </div>`;
-}
+    <p class="cf-text" style="margin:0 0 16px;font-family:${SERIF};font-size:15px;line-height:1.5;color:${C.text};">
+      Know someone who's had enough of the noise? Forward this to them. They can get their own at ${link(`${SITE}/#digest`, "thecleanfeed.app")}.
+    </p>
+    <p class="cf-faint" style="margin:0;font-family:${MONO};font-size:11px;line-height:1.8;color:${C.faint};">
+      ${articles.length} stories from ${outlets} outlets &middot;
+      <a href="${SITE}" class="cf-muted" style="color:${C.muted};">Full feed</a> &middot;
+      <a href="${SITE}/api/reader" class="cf-muted" style="color:${C.muted};">Reader mode</a> &middot;
+      <a href="%%UNSUB_URL%%" class="cf-muted" style="color:${C.muted};">Unsubscribe</a>
+    </p>
+    <p class="cf-faint" style="margin:14px 0 0;font-family:${SERIF};font-size:13px;font-style:italic;line-height:1.5;color:${C.faint};">
+      This email has no tracking pixels and no click tracking. We don't know if you opened it. That's the point.
+    </p>
+  </td></tr>`;
 
-function sectionHeader(title, color) {
-  return `<p style="font-family:monospace;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:${color || '#999'};margin:24px 0 10px;border-bottom:1px solid #eee;padding-bottom:4px;">${escapeHtml(title)}</p>`;
+  const preheader = top[0] ? esc(top[0].title) : "Your morning briefing.";
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Clean Feed, ${esc(dateStr)}</title>
+<link href="${FONT_LINK}" rel="stylesheet">
+<style>${DARK_CSS}
+a { color: inherit; }
+</style>
+</head>
+<body class="cf-bg" style="margin:0;padding:0;background:${C.bg};color:${C.text};-webkit-text-size-adjust:100%;text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
+<table role="presentation" class="cf-bg" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg};">
+  <tr><td align="center" style="padding:32px 20px 40px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+${rows}
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+
+  return { html, articleCount: articles.length };
 }
 
 export default async function handler(req, res) {
   try {
-    // Check in-memory cache
     const format = req.query.format || "html";
-    if (cache.data && Date.now() - cache.ts < CACHE_TTL) {
-      if (format === "json") {
-        return res.json(cache.data.json);
-      }
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
-      return res.send(cache.data.html);
+    if (!cache.data || Date.now() - cache.ts >= CACHE_TTL) {
+      const { html, articleCount } = await buildDigest();
+      cache.data = { html, json: { ok: true, articleCount, html } };
+      cache.ts = Date.now();
     }
-
-    const sourceKeys = Object.keys(SOURCES);
-    const [sourceResults, topicArticles, supplementalArticles] = await Promise.all([
-      Promise.allSettled(sourceKeys.map(key => fetchSource(key))),
-      fetchTopicFeeds(),
-      fetchSupplementalFeeds(),
-    ]);
-
-    let articles = [
-      ...sourceResults.filter(r => r.status === "fulfilled").flatMap(r => r.value),
-      ...topicArticles,
-      ...supplementalArticles,
-    ];
-
-    // Dedup
-    const seenTitles = new Set();
-    articles = articles.filter(a => {
-      const key = normalizeForDedup(a.title);
-      if (seenTitles.has(key)) return false;
-      seenTitles.add(key);
-      return true;
-    });
-
-    articles.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-
-    // === BUILD BRIEFING SECTIONS ===
-    // Cross-section dedup — 3+ shared stemmed keywords at 30% ratio = same story.
-    const usedStories = [];
-    function overlapsUsed(title) {
-      const words = getWords(title);
-      if (words.length < 3) return false;
-      return usedStories.some(usedWords => {
-        const overlap = words.filter(w => usedWords.has(w)).length;
-        return overlap >= 3 && overlap / Math.min(usedWords.size, words.length) >= 0.3;
-      });
-    }
-    function markUsed(items) {
-      for (const s of items) {
-        usedStories.push(new Set(getWords(s.title)));
-      }
-    }
-
-    // Find all multi-source stories once, split with cross-section dedup.
-    const allMultiSource = findMultiSourceStories(articles, 24 * 60 * 60 * 1000);
-    const overnight = allMultiSource.slice(0, 3);
-    markUsed(overnight);
-    const top5 = allMultiSource.slice(3)
-      .filter(s => !overlapsUsed(s.title))
-      .slice(0, 3);
-    markUsed(top5);
-
-    // 3. Market snapshot
-    let marketHtml = "";
-    try {
-      const mRes = await fetch("https://thecleanfeed.app/api/markets");
-      const mData = await mRes.json();
-      if (mData.ok && mData.indices?.length > 0) {
-        const mkts = mData.indices.slice(0, 5).map(idx => {
-          const arrow = idx.direction === "up" ? "\u25B2" : idx.direction === "down" ? "\u25BC" : "";
-          const color = idx.direction === "up" ? "#4CAF50" : idx.direction === "down" ? "#EF5350" : "#888";
-          return `<span style="margin-right:14px;"><span style="color:#888;">${idx.short}</span> <span style="color:#eee;font-weight:700;">${idx.price >= 1000 ? idx.price.toLocaleString("en-US", {maximumFractionDigits:0}) : idx.price.toFixed(2)}</span> <span style="color:${color};font-size:10px;">${arrow} ${Math.abs(idx.changePct || 0).toFixed(1)}%</span></span>`;
-        }).join("");
-        const state = mData.marketState === "REGULAR" ? "OPEN" : mData.marketState === "PRE" ? "PRE-MARKET" : mData.marketState === "POST" ? "AFTER-HOURS" : "CLOSED";
-        marketHtml = `<div style="font-family:monospace;font-size:11px;line-height:2;padding:10px 0;">${mkts}<span style="color:#666;font-size:9px;margin-left:8px;">${state}</span></div>`;
-      }
-    } catch {}
-
-    // 4. Running stories — multi-day coverage
-    const runningStories = [];
-    const STOP2 = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","has","have","had","not","its","it","with","from","by","as","this","that","says","said","say","new","up","down","out","just","also","now","news","today","todays","latest","stories","updates","report","world","state","reuters","press"]);
-    function storyWords(title) {
-      return [...new Set(title.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(w => w.length > 3 && !STOP2.has(w)))];
-    }
-    const clustered = new Set();
-    for (let i = 0; i < articles.length; i++) {
-      if (clustered.has(i)) continue;
-      const aWords = new Set(storyWords(articles[i].title));
-      if (aWords.size < 3) continue;
-      const cluster = [i];
-      for (let j = i + 1; j < articles.length; j++) {
-        if (clustered.has(j)) continue;
-        const bWords = storyWords(articles[j].title);
-        const overlap = bWords.filter(w => aWords.has(w)).length;
-        if (overlap >= 3) { cluster.push(j); clustered.add(j); }
-      }
-      if (cluster.length >= 3) {
-        const days = new Set(cluster.map(idx => new Date(articles[idx].pubDate).toISOString().split("T")[0]));
-        if (days.size >= 2) {
-          runningStories.push({
-            title: articles[i].title,
-            count: cluster.length,
-            days: days.size,
-            link: articles[i].link,
-            source: articles[i].source,
-          });
-        }
-      }
-    }
-
-    // Filter running stories against used titles
-    const filteredRunning = runningStories.filter(s => !overlapsUsed(s.title)).slice(0, 3);
-    markUsed(filteredRunning);
-
-    // 5. Worth Reading — 1 most substantive article per specialty category
-    // Excludes anything already in Overnight, Top Stories, or Developing
-    const worthReading = [];
-    for (const cat of ["financial", "tech", "science", "health"]) {
-      const catArticles = articles
-        .filter(a => a.category === cat && a.description?.length > 50 && !overlapsUsed(a.title))
-        .sort((a, b) => (b.description?.length || 0) - (a.description?.length || 0));
-      if (catArticles.length > 0) {
-        worthReading.push({ ...catArticles[0], _cat: cat });
-        markUsed([catArticles[0]]);
-      }
-    }
-
-    // === BUILD EMAIL HTML ===
-    const now = new Date();
-    const dateStr = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-
-    // Rebuild market HTML for light mode + smaller
-    let marketHtmlLight = "";
-    try {
-      const mRes2 = await fetch("https://thecleanfeed.app/api/markets");
-      const mData2 = await mRes2.json();
-      if (mData2.ok && mData2.indices?.length > 0) {
-        const mkts = mData2.indices.slice(0, 7).map(idx => {
-          const arrow = idx.direction === "up" ? "\u25B2" : idx.direction === "down" ? "\u25BC" : "";
-          const color = idx.direction === "up" ? "#2E7D32" : idx.direction === "down" ? "#C62828" : "#888";
-          return `<span style="margin-right:12px;"><span style="color:#888;font-size:9px;">${idx.short}</span> <span style="color:#222;font-weight:700;font-size:10px;">${idx.price >= 1000 ? idx.price.toLocaleString("en-US", {maximumFractionDigits:0}) : idx.price.toFixed(2)}</span><span style="color:${color};font-size:9px;"> ${arrow}${Math.abs(idx.changePct || 0).toFixed(1)}%</span></span>`;
-        }).join("");
-        const state = mData2.marketState === "REGULAR" ? "OPEN" : mData2.marketState === "PRE" ? "PRE-MKT" : mData2.marketState === "POST" ? "AFTER-HRS" : "CLOSED";
-        marketHtmlLight = `<div style="font-family:monospace;font-size:10px;line-height:2;padding:6px 0;border-bottom:1px solid #ddd;">${mkts}<span style="color:#aaa;font-size:8px;">${state}</span></div>`;
-      }
-    } catch {}
-
-    let html = `<!DOCTYPE html>
-<html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"></head>
-<body style="margin:0;padding:0;background:#ffffff;color:#2a2a2a;font-family:Georgia,'Times New Roman',serif;">
-<div style="max-width:560px;margin:0 auto;padding:24px 16px;">
-
-  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
-    <tr>
-      <td style="font-family:monospace;font-size:13px;font-weight:700;letter-spacing:0.2em;color:#111;">CLEAN FEED</td>
-      <td style="text-align:right;font-family:monospace;font-size:10px;color:#999;">${escapeHtml(dateStr)}</td>
-    </tr>
-    <tr>
-      <td colspan="2" style="font-family:Georgia,serif;font-size:13px;color:#999;font-style:italic;padding-top:2px;">Your morning briefing.</td>
-    </tr>
-  </table>
-
-  ${marketHtmlLight ? sectionHeader("Markets", "#FF8C00") + marketHtmlLight : ""}
-`;
-
-    // OVERNIGHT
-    if (overnight.length > 0) {
-      html += sectionHeader("Overnight", "#C62828");
-      for (const s of overnight) html += articleHtml(s, "#C62828");
-    }
-
-    // TOP STORIES
-    if (top5.length > 0) {
-      html += sectionHeader("Top Stories", "#FF8C00");
-      for (const s of top5) html += articleHtml(s);
-    }
-
-    // RUNNING STORIES
-    if (filteredRunning.length > 0) {
-      html += sectionHeader("Developing", "#9C27B0");
-      for (const s of filteredRunning) {
-        const color = SOURCE_COLORS[s.source] || "#888";
-        html += `<div style="margin-bottom:8px;">
-          <a href="${escapeHtml(s.link)}" style="font-family:Georgia,serif;font-size:15px;color:#222;text-decoration:none;line-height:1.4;font-weight:500;">
-            ${escapeHtml(s.title)}
-          </a>
-          <span style="font-family:monospace;font-size:9px;color:#9C27B0;margin-left:6px;">${s.count} articles · ${s.days} days</span>
-        </div>`;
-      }
-    }
-
-    // WORTH READING
-    if (worthReading.length > 0) {
-      html += sectionHeader("Worth Reading", "#4CAF50");
-      for (const a of worthReading) {
-        const catLabel = a._cat.charAt(0).toUpperCase() + a._cat.slice(1);
-        const color = SOURCE_COLORS[a.source] || "#888";
-        html += `<div style="margin-bottom:12px;">
-          <p style="font-family:monospace;font-size:9px;margin:0 0 2px;">
-            <span style="color:${color};font-weight:700;">${escapeHtml(a.source)}</span>
-            <span style="color:#444;margin:0 4px;">·</span>
-            <span style="color:#4CAF50;">${catLabel}</span>
-          </p>
-          <a href="${escapeHtml(a.link)}" style="color:#222;text-decoration:none;font-size:15px;line-height:1.4;font-weight:500;font-family:Georgia,serif;">
-            ${escapeHtml(a.title)}
-          </a>
-          ${a.description ? `<p style="font-size:12px;color:#777;line-height:1.4;margin:3px 0 0;">${escapeHtml(a.description.slice(0, 150))}${a.description.length > 150 ? "..." : ""}</p>` : ""}
-        </div>`;
-      }
-    }
-
-    // QUICK LINKS — sports, weather, full feed
-    html += sectionHeader("At a Glance", "#888");
-    html += `<div style="font-family:monospace;font-size:10px;line-height:2.2;">
-      <a href="https://thecleanfeed.app" style="color:#333;text-decoration:none;border:1px solid #ddd;border-radius:3px;padding:3px 10px;margin-right:6px;">Live Scores</a>
-      <a href="https://thecleanfeed.app" style="color:#333;text-decoration:none;border:1px solid #ddd;border-radius:3px;padding:3px 10px;margin-right:6px;">Local Weather</a>
-      <a href="https://thecleanfeed.app" style="color:#333;text-decoration:none;border:1px solid #ddd;border-radius:3px;padding:3px 10px;">Full Feed</a>
-    </div>
-    <p style="font-family:monospace;font-size:8px;color:#aaa;margin-top:6px;">Scores and weather update live on the site.</p>`;
-
-    // FOOTER
-    html += `
-  <div style="height:1px;background:#eee;margin:24px 0 16px;"></div>
-  <p style="font-family:Georgia,serif;font-size:14px;color:#333;line-height:1.5;margin:0 0 10px;">
-    Every story from yesterday, in the order it happened:
-    <a href="https://thecleanfeed.app/day/${new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "America/New_York" })}" style="color:#1E6F66;">${new Date(Date.now() - 86400000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" })}</a>
-  </p>
-  <p style="font-family:Georgia,serif;font-size:14px;color:#333;line-height:1.5;margin:0 0 14px;">
-    Know someone who's had enough of the noise? Forward this to them.
-    They can get their own at <a href="https://thecleanfeed.app/#digest" style="color:#1E6F66;">thecleanfeed.app</a>.
-  </p>
-  <p style="font-family:monospace;font-size:9px;color:#999;line-height:1.6;">
-    ${articles.length} stories from 23 sources · <a href="https://thecleanfeed.app" style="color:#666;text-decoration:underline;">Read full feed</a> ·
-    <a href="https://thecleanfeed.app/api/reader" style="color:#666;text-decoration:underline;">Reader mode</a> ·
-    <a href="%%UNSUB_URL%%" style="color:#666;text-decoration:underline;">Unsubscribe</a>
-  </p>
-  <p style="font-family:Georgia,serif;font-size:11px;color:#aaa;font-style:italic;margin-top:12px;">
-    This email contains no tracking pixels and no click tracking.<br>
-    We don't know if you opened it. That's the point.
-  </p>
-</div>
-</body>
-</html>`;
-
-    // Store in memory cache
-    cache.data = {
-      html,
-      json: { ok: true, articleCount: articles.length, html },
-    };
-    cache.ts = Date.now();
-
-    if (format === "json") {
-      res.json(cache.data.json);
-    } else {
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
-      res.send(html);
-    }
+    if (format === "json") return res.json(cache.data.json);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
+    res.send(cache.data.html);
   } catch (err) {
     console.error("[Digest] Error:", err.message);
     res.status(500).json({ ok: false, error: "Failed to generate digest" });
