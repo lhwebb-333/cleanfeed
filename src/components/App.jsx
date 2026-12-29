@@ -21,7 +21,7 @@ export default function App() {
   const {
     articles, loading, refreshing, error, lastUpdated,
     enabledSources, toggleSource, enableAllSources, disableAllSources, sourceCounts,
-    enabledCategories, toggleCategory, enableAllCats, topicCounts, topStories, beatStories,
+    enabledCategories, toggleCategory, enableAllCats, topicCounts, topStories, beatStories, newCount, lastSeen,
     disabledSubSources, toggleSubSource,
     mutedKeywords, addMutedKeyword, removeMutedKeyword, clearMutedKeywords,
     selectedState, selectState, clearState,
@@ -233,7 +233,9 @@ export default function App() {
         </div>
         <div className="cf-views" role="tablist" aria-label="View">
           <button role="tab" aria-selected={showFront} className={showFront ? "is-on" : ""} onClick={() => { setSearchQuery(""); setView("front"); }}>Front page</button>
-          <button role="tab" aria-selected={!showFront} className={!showFront ? "is-on" : ""} onClick={() => setView("all")}>Every story</button>
+          <button role="tab" aria-selected={!showFront} className={!showFront ? "is-on" : ""} onClick={() => setView("all")}>
+            Every story{newCount > 0 && <span className="cf-views-new">{newCount > 99 ? "99+" : newCount} new</span>}
+          </button>
         </div>
         {!showFront && <TopicRail
           enabledCategories={enabledCategories} toggleCategory={toggleCategory} showAll={enableAllCats}
@@ -275,7 +277,7 @@ export default function App() {
         </div>
 
         <FeedList
-          articles={articles} loading={loading} error={error} onRetry={refresh} hoursWindow={hoursWindow}
+          articles={articles} loading={loading} error={error} onRetry={refresh} hoursWindow={hoursWindow} lastSeen={lastSeen}
           more={hasMore && !loading ? (
             <div className="cf-more">
               <button className="cf-btn" onClick={loadMore}>Load earlier stories</button>

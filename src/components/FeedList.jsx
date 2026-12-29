@@ -3,6 +3,7 @@ import { FinancialCard } from "./FinancialCard";
 import { useState } from "react";
 import { ShareIcon } from "./Icons";
 import { caughtUpText, shareOrCopy } from "../utils/share";
+import { timeAgo } from "../utils/time";
 
 // The feed is strictly chronological, so we set it in time: every run of stories
 // published within the same clock hour sits under one hour mark.
@@ -36,7 +37,7 @@ function groupByHour(articles) {
   return groups;
 }
 
-export function FeedList({ articles, loading, error, onRetry, more = null, hoursWindow = 3 }) {
+export function FeedList({ articles, loading, error, onRetry, more = null, hoursWindow = 3, lastSeen = null }) {
   const [note, setNote] = useState("");
   if (loading) {
     return (
@@ -74,6 +75,10 @@ export function FeedList({ articles, loading, error, onRetry, more = null, hours
 
   const groups = groupByHour(articles);
   let lastDay = null;
+  // The first story you'd already have seen on your last visit (only when there's
+  // something new above it).
+  const seenIdx = lastSeen ? articles.findIndex((a) => new Date(a.pubDate).getTime() <= lastSeen) : -1;
+  const seenFrom = seenIdx > 0 ? articles[seenIdx] : null;
 
   return (
     <div className="cf-feed">
@@ -91,13 +96,19 @@ export function FeedList({ articles, loading, error, onRetry, more = null, hours
               </div>
             </div>
             <div className="cf-hour-items">
-              {g.items.map((article, i) =>
+              {g.items.map((article, i) => [
+                article === seenFrom && (
+                  <div key="seen" className="cf-seen" role="note">
+                    <span className="cf-seen-label">Your last visit, {timeAgo(new Date(lastSeen).toISOString())}</span>
+                    <span className="cf-seen-sub">You've seen everything below this line.</span>
+                  </div>
+                ),
                 article.type === "financial-data" ? (
                   <FinancialCard key={article.id || i} item={article} />
                 ) : (
                   <ArticleCard key={article.id || article.link || i} article={article} />
-                )
-              )}
+                ),
+              ])}
             </div>
           </section>
         );

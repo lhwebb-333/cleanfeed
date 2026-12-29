@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { CATEGORIES, SOURCES, ALL_SUBSOURCE_NAMES } from "../utils/sources";
 import { LOCAL_COLOR } from "../utils/stateSources";
+import { LAST_SEEN } from "../utils/lastSeen";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 const POLL_INTERVAL = 5 * 60 * 1000;
@@ -268,7 +269,12 @@ export function useFeed() {
   }, [allArticles, localArticles, financialArticles]);
 
   // Time window — default 3h (quick check-in), user can expand
-  const [hoursWindow, setHoursWindow] = useState(3);
+  // Opens wide enough to reach your last visit (if it was within a day), so the
+  // "new since you last looked" line is on the page.
+  const [hoursWindow, setHoursWindow] = useState(() => {
+    const away = LAST_SEEN ? (Date.now() - LAST_SEEN) / 3600000 : 0;
+    return away > 12 && away <= 24 ? 24 : away > 3 && away <= 12 ? 12 : 3;
+  });
 
   const loadMore = useCallback(() => {
     setHoursWindow((prev) => prev + 24);
@@ -360,6 +366,21 @@ export function useFeed() {
     return { picks, total: pool.length };
   }, [combinedArticles, topStories, enabledSources, disabledSubSources, mutedKeywords, searchQuery]);
 
+  // Stories published since your last visit (following your sources and mutes).
+  const newCount = useMemo(() => {
+    if (!LAST_SEEN) return 0;
+    const subSourceSet = new Set(ALL_SUBSOURCE_NAMES);
+    return combinedArticles.filter((a) => {
+      if (a.type === "financial-data" || new Date(a.pubDate).getTime() <= LAST_SEEN) return false;
+      if (subSourceSet.has(a.source) ? disabledSubSources.has(a.source) : !enabledSources.has(a.source)) return false;
+      if (mutedKeywords.length > 0) {
+        const text = `${a.title} ${a.description}`.toLowerCase();
+        if (mutedKeywords.some((kw) => text.includes(kw))) return false;
+      }
+      return true;
+    }).length;
+  }, [combinedArticles, enabledSources, disabledSubSources, mutedKeywords]);
+
   const topicCounts = useMemo(() => {
     const counts = { all: visibleAnyTopic.length };
     for (const a of visibleAnyTopic) counts[a.category] = (counts[a.category] || 0) + 1;
@@ -413,6 +434,8 @@ export function useFeed() {
     topicCounts,
     topStories,
     beatStories,
+    newCount,
+    lastSeen: LAST_SEEN,
     disabledSubSources,
     toggleSubSource,
     mutedKeywords,

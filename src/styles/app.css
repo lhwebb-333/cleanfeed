@@ -1132,3 +1132,25 @@ button { font: inherit; color: inherit; }
   .cf-beat:first-child { padding-top: 12px; }
   .cf-front-end { padding-left: 0; }
 }
+
+/* "New since you last looked": where your last visit left off */
+.cf-views-new {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 11px var(--sans);
+  vertical-align: 2px;
+}
+.cf-seen {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 0 12px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+.cf-seen-label { color: var(--accent); font-weight: 600; }
+.cf-seen-sub { color: var(--text-faint); }
