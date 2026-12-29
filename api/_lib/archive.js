@@ -63,7 +63,7 @@ export async function archiveStories(articles) {
   }
 }
 
-async function getDay(day) {
+export async function getDay(day) {
   const redis = await getRedis();
   let values = [];
   if (redis) {

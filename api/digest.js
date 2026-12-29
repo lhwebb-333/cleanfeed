@@ -1,11 +1,12 @@
 // Daily digest: the morning email, laid out like the site.
-// Masthead, markets, Today's biggest stories (2px verdigris rules), the night hour by hour,
-// then the Today discoveries (Worth your time, From Wikipedia, Wander).
+// Masthead, markets, Today's biggest stories (2px verdigris rules), yesterday's biggest story
+// in each topic (one line each), then the Today discoveries (Worth your time, From Wikipedia, Wander).
 // It reads the site's own feed, so the recaps, outlet headlines and topics match what
 // readers see on thecleanfeed.app.
 // No tracking pixels. No click tracking. No engagement metrics.
 
 import { CATEGORIES } from "./_lib/shared.js";
+import { getDay } from "./_lib/archive.js";
 import WANDER_SITES from "./_lib/wander-sites.js";
 import { SOURCE_COLOR_MAP } from "../src/utils/sources.js";
 
@@ -46,7 +47,7 @@ function trim(text, max) {
 }
 
 const color = (source) => SOURCE_COLOR_MAP[source] || "#6B7F8C";
-const outletCount = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
+const outletCount = (a) => a.n || new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
 
 function clock(dateStr) {
   return new Date(dateStr).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ })
@@ -55,10 +56,6 @@ function clock(dateStr) {
 function etDate(ms) {
   return new Date(ms).toLocaleDateString("en-CA", { timeZone: TZ });
 }
-function etHour(ms) {
-  return Number(new Date(ms).toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: TZ })) % 24;
-}
-
 // Signed link to the story's share page, which lays out how each outlet headlined it.
 function compareUrl(a) {
   if (!a.shareKey) return null;
@@ -118,21 +115,6 @@ function sectionHead(title, sub) {
   </td></tr>`;
 }
 
-function hourHead(ms, count, today) {
-  const h = etHour(ms);
-  const num = h % 12 === 0 ? 12 : h % 12;
-  const day = etDate(ms) === today ? "" : "Yesterday";
-  return `
-  <tr><td class="cf-line" style="padding:14px 0 2px;border-top:1px solid ${C.border};">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="vertical-align:baseline;white-space:nowrap;">
-        <span class="cf-strong" style="font-family:${SERIF};font-size:34px;font-weight:300;font-variation-settings:'opsz' 72,'wght' 300;line-height:0.9;letter-spacing:-0.045em;color:${C.strong};">${num}</span><span class="cf-muted" style="font-family:${SERIF};font-size:14px;font-style:italic;margin-left:5px;color:${C.muted};">${h < 12 ? "am" : "pm"}</span>${day ? `<span class="cf-accent" style="font-family:${MONO};font-size:11px;font-weight:600;color:${C.accent};margin-left:12px;">${day}</span>` : ""}
-      </td>
-      <td class="cf-faint" align="right" style="vertical-align:baseline;font-family:${MONO};font-size:11px;color:${C.faint};white-space:nowrap;">${count} ${count === 1 ? "story" : "stories"}</td>
-    </tr></table>
-  </td></tr>`;
-}
-
 function discoverItem(label, title, text, link) {
   return `
   <tr><td style="padding:0 0 10px;">
@@ -161,8 +143,8 @@ function marketsRow(m) {
 }
 
 // Same rule as the site's pinned section: the stories the most outlets covered in 24 hours.
-function pickTop(articles) {
-  const cutoff = Date.now() - 24 * 3600e3;
+function pickTop(articles, now) {
+  const cutoff = now - 24 * 3600e3;
   const ranked = articles
     .filter((a) => new Date(a.pubDate).getTime() >= cutoff && outletCount(a) >= 2)
     .sort((a, b) => outletCount(b) - outletCount(a) || new Date(b.pubDate) - new Date(a.pubDate));
@@ -170,39 +152,59 @@ function pickTop(articles) {
   return (three.length >= 3 ? three : ranked).slice(0, 5);
 }
 
-// The night hour by hour: up to 2 stories an hour (12 in all), the most-covered first, mixing topics,
-// with sports capped so the overnight games don't crowd out the news.
-function pickHours(articles, skip) {
-  const cutoff = Date.now() - 10 * 3600e3;
-  const pool = articles.filter((a) => !skip.has(a) && new Date(a.pubDate).getTime() >= cutoff);
-  const byHour = new Map();
-  for (const a of pool) {
-    const t = new Date(a.pubDate).getTime();
-    const key = `${etDate(t)} ${String(etHour(t)).padStart(2, "0")}`;
-    if (!byHour.has(key)) byHour.set(key, []);
-    byHour.get(key).push(a);
+// Headline words that carry the story (for telling two headlines about the same event apart).
+const STOP = new Set("the a an and or but in on at to for of is are was were has have had not its it with from by as this that says said say new after over into about than what how why who will would could more amid live updates watch".split(" "));
+const keyWords = (title) => new Set(String(title).toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/)
+  .map((w) => w.replace(/'s$|s$/, "")).filter((w) => w.length > 2 && !STOP.has(w)));
+function sameStory(a, b) {
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared >= 3 || (shared >= 2 && shared / Math.min(a.size, b.size) >= 0.5);
+}
+
+// Yesterday's biggest story in each topic (U.S., World, Sports, Tech...), skipping anything
+// already in Today's biggest stories. "Biggest" = most outlets, then how many other headlines
+// that day were about the same thing.
+function pickByTopic(day, top) {
+  const topWords = top.map((a) => keyWords(a.title));
+  const used = [...topWords];
+  const words = new Map(day.map((a) => [a, keyWords(a.title)]));
+  const echo = (a) => day.reduce((n, b) => n + (b !== a && sameStory(words.get(a), words.get(b)) ? 1 : 0), 0);
+  const picks = [];
+  for (const { key, label } of CATEGORIES) {
+    const best = day
+      .filter((a) => a.category === key && !used.some((u) => sameStory(u, words.get(a))))
+      .map((a) => ({ a, score: outletCount(a) * 10 + echo(a) }))
+      .sort((x, y) => y.score - x.score || new Date(y.a.pubDate) - new Date(x.a.pubDate))[0];
+    if (!best) continue;
+    used.push(words.get(best.a));
+    picks.push({ label, a: best.a });
   }
-  let sports = 0, total = 0;
-  const hours = [];
-  for (const key of [...byHour.keys()].sort().reverse()) {
-    const items = byHour.get(key).sort((a, b) => outletCount(b) - outletCount(a) || (b.description?.length || 0) - (a.description?.length || 0));
-    const chosen = [], cats = new Set();
-    for (const pass of [0, 1]) {
-      for (const a of items) {
-        if (chosen.length >= 2 || total + chosen.length >= 12) break;
-        if (chosen.includes(a) || (pass === 0 && cats.has(a.category))) continue;
-        if (a.category === "sports" && sports >= 3) continue;
-        if (a.category === "sports") sports++;
-        chosen.push(a);
-        cats.add(a.category);
-      }
-    }
-    if (!chosen.length) continue;
-    chosen.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-    total += chosen.length;
-    hours.push({ ms: new Date(chosen[0].pubDate).getTime(), items: chosen });
+  return picks;
+}
+
+// Yesterday's stories: the archive has the whole day; the live feed adds outlet links where it overlaps.
+async function yesterdayStories(articles, yesterday) {
+  let saved = [];
+  try { saved = await getDay(yesterday); } catch {}
+  const byLink = new Map();
+  for (const s of saved) {
+    byLink.set(s.u, { title: s.t, source: s.s, link: s.u, category: s.c, pubDate: s.p, n: s.n || 1 });
   }
-  return hours;
+  for (const a of articles) if (etDate(new Date(a.pubDate).getTime()) === yesterday) byLink.set(a.link, a);
+  return [...byLink.values()].filter((a) => a.title && a.link && a.type !== "financial-data");
+}
+
+function topicRow(label, a, first) {
+  const n = outletCount(a);
+  return `
+  <tr><td class="${first ? "" : "cf-line-subtle"}" style="padding:13px 0 14px;${first ? "" : `border-top:1px solid ${C.borderSubtle};`}">
+    <div style="font-family:${MONO};font-size:11px;font-weight:500;">
+      <span class="cf-accent" style="color:${C.accent};font-weight:600;">${esc(label)}</span>
+      <span style="color:${color(a.source)};font-weight:600;margin-left:12px;">${esc(a.source)}</span>${n >= 2 ? `<span class="cf-faint" style="color:${C.faint};margin-left:12px;">${n} outlets</span>` : ""}
+    </div>
+    <a href="${esc(a.link)}" class="cf-strong" style="display:block;margin-top:6px;font-family:${SERIF};font-size:16px;font-weight:500;font-variation-settings:'opsz' 24,'wght' 500;line-height:1.3;letter-spacing:-0.01em;color:${C.strong};text-decoration:none;">${esc(a.title)}</a>
+  </td></tr>`;
 }
 
 // One Wander stop a day, the same for every reader. Skips sites that need a mouse or keyboard.
@@ -231,21 +233,21 @@ const DARK_CSS = `
   .cf-dot { border-color: ${D.bg} !important; }
 }`;
 
-export async function buildDigest() {
+// `at` (ms) rebuilds the email as it would have looked at that moment, for previews.
+export async function buildDigest({ at } = {}) {
   const [feed, markets, today] = await Promise.all([getJson("/api/feed"), getJson("/api/markets"), getJson("/api/today")]);
-  const articles = (feed?.articles || []).filter((a) => a.title && a.link && a.pubDate);
+  const articles = (feed?.articles || []).filter((a) => a.title && a.link && a.pubDate && new Date(a.pubDate).getTime() <= (at || Infinity));
   if (!articles.length) throw new Error("feed unavailable");
 
-  const now = Date.now();
+  const now = at || Date.now();
   const todayStr = etDate(now);
   const dateStr = new Date(now).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
   const yesterday = etDate(now - 86400e3);
   const yesterdayLabel = new Date(now - 86400e3).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
   const outlets = new Set(articles.map((a) => a.source)).size;
 
-  const top = pickTop(articles);
-  const hours = pickHours(articles, new Set(top));
-  const morning = etHour(now) < 12;
+  const top = pickTop(articles, now);
+  const byTopic = pickByTopic(await yesterdayStories(articles, yesterday), top);
   const down = new Set(today?.wander?.down || []);
   const stop = wanderStop(todayStr, down);
 
@@ -269,15 +271,10 @@ export async function buildDigest() {
     rows += `<tr><td>${rule(2, "cf-rule", C.accent)}</td></tr>`;
   }
 
-  // The night, hour by hour
-  if (hours.length) {
-    rows += sectionHead(morning ? "Overnight, hour by hour" : "The last few hours", "Newest first. Times are Eastern.");
-    rows += `<tr><td style="padding-top:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">`;
-    for (const h of hours) {
-      rows += hourHead(h.ms, h.items.length, todayStr);
-      rows += h.items.map((a, i) => card(a, { dekMax: 170, first: i === 0 })).join("");
-    }
-    rows += `</table></td></tr>`;
+  // Yesterday's biggest story in each topic, one line each
+  if (byTopic.length) {
+    rows += sectionHead("Yesterday, topic by topic", `The biggest story in each topic on ${esc(yesterdayLabel)}.`);
+    rows += `<tr><td style="padding-top:8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${byTopic.map((t, i) => topicRow(t.label, t.a, i === 0)).join("")}</table></td></tr>`;
   }
 
   // Today: something different
