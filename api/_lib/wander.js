@@ -209,3 +209,77 @@ export async function runMonthly() {
   }
   return { checked: all.length, hidden: down.length, suggestions: suggestions.length, reviewable: reviewable.length, emailed };
 }
+
+// ---- /wander: every site on the list, on one page ----
+// So readers can browse the whole collection, and so the sites themselves have a page
+// that lists them.
+const SECTIONS = [
+  ["space", "Space"], ["earth", "The Earth"], ["nature", "Nature"], ["science", "Science"],
+  ["history", "History"], ["art", "Art"], ["design", "Design"], ["sound", "Sound and music"],
+  ["words", "Words and books"], ["play", "Play"], ["smallweb", "The small web"],
+];
+const h = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+export async function renderWanderList(req, res) {
+  const { added, down } = await wanderState();
+  const hidden = new Set(down);
+  const sites = [...BASE_SITES, ...added].filter((s) => !hidden.has(s.url));
+  const known = new Set(SECTIONS.map(([k]) => k));
+  const groups = [...SECTIONS, ["other", "Elsewhere"]].map(([key, label]) => ({
+    label, items: sites.filter((s) => (known.has(s.tag) ? s.tag : "other") === key).sort((a, b) => a.name.localeCompare(b.name)),
+  })).filter((g) => g.items.length);
+  const html = `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wander: ${sites.length} hand-picked corners of the web | Clean Feed</title>
+<meta name="description" content="Every site behind Clean Feed's Wander button: ${sites.length} hand-picked corners of the web, from space and maps to music, art, history and games. Checked for dead links every month.">
+<link rel="canonical" href="https://thecleanfeed.app/wander">
+<meta property="og:title" content="Wander: ${sites.length} hand-picked corners of the web">
+<meta property="og:description" content="The sites behind Clean Feed's Wander button, all on one page.">
+<meta property="og:image" content="https://thecleanfeed.app/og-image-2.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#F1F2EE; --border:#D8DCD5; --subtle:#E4E7E1; --text:#26313B; --strong:#17222D; --muted:#56616B; --faint:#7A848D; --accent:#1E6F66; color-scheme: light dark;
+  --serif:'Newsreader', Georgia, serif; --mono:'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0F161D; --border:#26323D; --subtle:#1D2832; --text:#D9DED9; --strong:#F2F3EE; --muted:#A2ACB4; --faint:#7D8892; --accent:#72C2B4; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--serif); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 36px 20px 56px; }
+.brand { font-size: 30px; font-weight: 600; letter-spacing: -0.028em; color: var(--strong); text-decoration: none; }
+h1 { margin: 22px 0 6px; font-size: 26px; font-weight: 500; letter-spacing: -0.015em; color: var(--strong); line-height: 1.15; }
+.lede { margin: 0 0 16px; font-size: 16px; line-height: 1.55; color: var(--muted); }
+.go { font: 500 12px var(--mono); padding: 10px 16px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--strong); cursor: pointer; }
+.toc { margin: 18px 0 8px; font: 11px/2 var(--mono); }
+.toc a { color: var(--accent); margin-right: 14px; white-space: nowrap; }
+h2 { margin: 30px 0 4px; padding-top: 18px; border-top: 2px solid var(--accent); font-size: 19px; font-weight: 500; color: var(--strong); }
+.count { font: 11px var(--mono); color: var(--faint); margin: 0 0 4px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: 11px 0 12px; border-top: 1px solid var(--subtle); }
+li:first-child { border-top: 0; }
+li a { font-size: 16.5px; font-weight: 500; color: var(--strong); text-decoration: none; }
+li a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+li p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.tag { font: 11px var(--mono); color: var(--faint); margin-left: 8px; }
+.foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.foot a { color: var(--accent); }
+</style></head><body><div class="wrap">
+<a class="brand" href="/">Clean Feed</a>
+<h1>Wander: ${sites.length} hand-picked corners of the web</h1>
+<p class="lede">Every site behind the Wander button on Clean Feed. Each one was picked by hand because it's curious, beautiful or just fun, and the list is checked for dead links every month.</p>
+<button class="go" id="go" type="button">Take me somewhere</button>
+<nav class="toc" aria-label="Sections">${groups.map((g, i) => `<a href="#s${i}">${h(g.label)}</a>`).join(" ")}</nav>
+${groups.map((g, i) => `<h2 id="s${i}">${h(g.label)}</h2><p class="count">${g.items.length} ${g.items.length === 1 ? "site" : "sites"}</p><ul>${g.items.map((s) => `<li><a href="${h(s.url)}" rel="noopener">${h(s.name)}</a>${s.desktop ? `<span class="tag">best on a computer</span>` : ""}<p>${h(s.about)}</p></li>`).join("")}</ul>`).join("")}
+<p class="foot">Know a site that belongs here? Suggest it from the Today panel on <a href="/">thecleanfeed.app</a>. Clean Feed is free news with nothing else: no ads, no algorithm, no account.</p>
+</div>
+<script>
+document.getElementById("go").addEventListener("click", function () {
+  var links = document.querySelectorAll("li a");
+  window.open(links[Math.floor(Math.random() * links.length)].href, "_blank", "noopener");
+});
+</script>
+</body></html>`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.end(html);
+}

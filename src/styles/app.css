@@ -1046,7 +1046,7 @@ button { font: inherit; color: inherit; }
 .cf-wander-line { margin: 0; font-family: var(--serif); font-size: 13px; font-variation-settings: "opsz" 16, "wght" 400; line-height: 1.4; color: var(--text-muted); }
 .cf-wander-line a { color: var(--text-strong); font-variation-settings: "opsz" 16, "wght" 500; }
 .cf-wander-go { white-space: nowrap; }
-.cf-wander-suggest { grid-column: 1 / -1; font-size: 11px; color: var(--text-faint); }
+.cf-wander-suggest { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 11px; color: var(--text-faint); }
 .cf-suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cf-suggest input {
   flex: 1 1 200px;
@@ -1261,3 +1261,4 @@ a.cf-coverage-btn { text-decoration: none; }
 .cf-who-panel .cf-who-score { font-size: 16px; }
 .cf-who-fold { padding-top: 10px; }
 .cf-front-end-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+a.cf-textbtn { text-decoration: none; }

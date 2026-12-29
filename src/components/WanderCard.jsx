@@ -54,7 +54,10 @@ export function WanderCard({ state }) {
       <button className="cf-btn cf-wander-go" onClick={go}>{last ? "Somewhere else" : "Take me somewhere"}</button>
       <div className="cf-wander-suggest">
         {!suggesting ? (
-          <button className="cf-textbtn" onClick={() => setSuggesting(true)}>Suggest a site</button>
+          <>
+            <a className="cf-textbtn" href="/wander">See all {list.length}</a>
+            <button className="cf-textbtn" onClick={() => setSuggesting(true)}>Suggest a site</button>
+          </>
         ) : status === "thanks" ? (
           <span>Thanks. Suggestions are reviewed once a month.</span>
         ) : (

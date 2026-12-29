@@ -1,7 +1,7 @@
 import { renderShare, renderShareImage } from "./_lib/share.js";
 import { renderArchive } from "./_lib/archive.js";
 import { renderEmbed } from "./_lib/embed.js";
-import { renderWanderAdd } from "./_lib/wander.js";
+import { renderWanderAdd, renderWanderList } from "./_lib/wander.js";
 import { renderPuzzle } from "./_lib/puzzle.js";
 import { renderEdition } from "./_lib/edition.js";
 // Server-rendered About page — crawlable by Google, zero JavaScript
@@ -21,6 +21,8 @@ export default function handler(req, res) {
   if (req.query?.embed) return renderEmbed(req, res);
   // /wander/add?d=...&k=... (the one-tap link in the monthly review email)
   if (req.query?.wander === "add") return renderWanderAdd(req, res);
+  // /wander: the whole Wander list on one page
+  if (req.query?.wander === "list") return renderWanderList(req, res);
   // /api/puzzle: today's "Who wrote it?" (see _lib/puzzle.js)
   if (req.query?.puzzle) return renderPuzzle(req, res);
   // /edition, /edition/2026-12-29, /edition/rss.xml: the morning edition (see _lib/edition.js)

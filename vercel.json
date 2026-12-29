@@ -93,6 +93,10 @@
       "destination": "/api/about?embed=code"
     },
     {
+      "source": "/wander",
+      "destination": "/api/about?wander=list"
+    },
+    {
       "source": "/wander/add",
       "destination": "/api/about?wander=add"
     },
