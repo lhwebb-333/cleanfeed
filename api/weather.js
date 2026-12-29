@@ -217,9 +217,19 @@ async function fetchOpenMeteo(rlat, rlon) {
 
 export default async function handler(req, res) {
   try {
-    const { lat, lon } = req.query;
+    let { lat, lon } = req.query;
+    // No coordinates (the phone didn't share its location): use the approximate city that
+    // Vercel works out from the connection. Nothing is stored, and the answer is never cached
+    // for anyone else, since it depends on who's asking.
     if (!lat || !lon) {
-      return res.status(400).json({ ok: false, error: "lat and lon required" });
+      lat = req.headers["x-vercel-ip-latitude"];
+      lon = req.headers["x-vercel-ip-longitude"];
+      if (!lat || !lon) return res.status(400).json({ ok: false, error: "lat and lon required" });
+      const setHeader = res.setHeader.bind(res);
+      res.setHeader = (k, v) => setHeader(k, String(k).toLowerCase() === "cache-control" ? "private, no-store" : v);
+      const json = res.json.bind(res);
+      res.json = (body) => json(body && typeof body === "object" ? { ...body, approx: true } : body);
+      res.setHeader("Cache-Control", "private, no-store");
     }
 
     const rlat = parseFloat(lat).toFixed(4);

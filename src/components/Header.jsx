@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { LiveCounter } from "./LiveCounter";
 import { InfoIcon, ReaderIcon, SunIcon, MoonIcon, RefreshIcon } from "./Icons";
 import { formatPlace } from "../utils/place";
@@ -29,12 +29,18 @@ export function Header({ refreshing, onRefresh, mode, onToggleTheme, onAbout, on
   const [unit, setUnit] = useState(getUnit);
   const [forecastOpen, setForecastOpen] = useState(false);
 
+  // With coordinates when the phone shares them; otherwise the server's approximate city.
+  const precise = useRef(false);
   const fetchWeather = useCallback(async (lat, lon) => {
+    const exact = lat != null;
     try {
-      const res = await fetch(`${API_BASE}/api/weather?lat=${lat}&lon=${lon}`);
+      const res = await fetch(lat != null ? `${API_BASE}/api/weather?lat=${lat}&lon=${lon}` : `${API_BASE}/api/weather`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.ok) {
+        // An approximate answer that arrives late never replaces an exact one.
+        if (!exact && precise.current) return;
+        if (exact) precise.current = true;
         setWeather(data);
         onPlace?.(formatPlace(data.location));
         // Auto-detect state from weather location
@@ -48,6 +54,8 @@ export function Header({ refreshing, onRefresh, mode, onToggleTheme, onAbout, on
   useEffect(() => {
     const saved = loadLoc();
     if (saved) { fetchWeather(saved.lat, saved.lon); return; }
+    // Show the approximate city right away, then sharpen it if the phone shares its location.
+    fetchWeather();
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => { const c = { lat: pos.coords.latitude, lon: pos.coords.longitude }; saveLoc(c); fetchWeather(c.lat, c.lon); },
