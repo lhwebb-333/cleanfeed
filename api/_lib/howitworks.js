@@ -5,38 +5,33 @@ const SITE = "https://thecleanfeed.app";
 // Each section: a question someone would actually ask, then a few short paragraphs.
 const SECTIONS = [
   ["Who picks the stories?", [
-    "Nobody. The site pulls headlines from Reuters, AP, BBC, NPR, Bloomberg, PBS, France 24, DW, The Hill and the Christian Science Monitor, plus a handful of science, health and tech outlets like Nature, STAT and Ars Technica. Whatever they publish shows up.",
-    "The headline and the line or two under it belong to the outlet, word for word. I don't rewrite anything, and AI doesn't write or summarize anything here.",
-    "Reuters and AP don't offer public feeds, so their stories come in through Google News. The site follows each link back to Reuters or AP so you end up on the real article.",
+    "Nobody. Headlines come straight from Reuters, AP, BBC, NPR, Bloomberg, PBS, France 24, DW, The Hill, the Christian Science Monitor and a few science, health and tech outlets.",
+    "Every headline and summary is the outlet's own, word for word. Nothing is rewritten or written by AI.",
   ]],
   ["Why is it in this order?", [
-    "Newest on top, by when each story first came out. If Reuters updates a story six hours later, it stays where it was instead of jumping back to the top.",
-    "There's no ranking, so there's nothing about you to rank by. You and I see the same page.",
+    "Newest first. There's no ranking, so everyone sees the same page.",
   ]],
   ["What gets left out?", [
-    "Opinion pieces, editorials, columns and anything an outlet labels as analysis. Also podcasts, quizzes, crosswords, horoscopes and paywalled teasers.",
-    "The filter goes by each outlet's own labels and by the section a story is filed under, so once in a while one slips through.",
+    "Opinion pieces, editorials, columns, podcasts, quizzes and paywalled teasers.",
   ]],
   ["What does \"5 outlets\" mean?", [
-    "Five outlets each ran their own version of the same story. Tap Compare headlines to see how each one worded it.",
+    "Five outlets covered the same story. Tap Compare headlines to see how each one worded it.",
   ]],
   ["How does a story get its topic?", [
-    "Each story goes under one topic, like World, U.S., Sports or Science, usually the section the outlet filed it under. To see only certain topics, tap them at the top of Every story.",
+    "Usually from the section the outlet filed it under. Tap a topic at the top of Every story to see just that one.",
   ]],
   ["What are Today's biggest stories?", [
-    "The five stories the most outlets covered in the last 24 hours. It's a count, and it's the same for everyone.",
-    "The morning edition and the 7 am email use the same list, frozen at 7 am Eastern, along with the top story from each topic.",
+    "The five stories the most outlets covered in the last 24 hours. The morning edition and the 7 am email are the same list, frozen at 7 am Eastern.",
   ]],
   ["What's \"Who wrote it?\"", [
-    "Once a day the site picks a story that three or more outlets covered and asks you to match each headline to the outlet that wrote it.",
+    "A daily puzzle: match each headline to the outlet that wrote it.",
   ]],
   ["What do you know about me?", [
-    "Very little. There are no accounts, ads, tracking pixels or analytics cookies, and nothing gets sold. Your settings stay in your browser.",
-    "To count visitors, your browser sends one word a day: new, back within a week, or back after longer. The count is public, at the top of the page.",
-    "For the weather, your location goes to the National Weather Service to look up the forecast and isn't saved. If you don't share it, the site guesses your city from your connection and doesn't save that either.",
+    "Very little. No accounts, ads, tracking or cookies, and nothing gets sold. Your settings stay in your browser.",
+    "To count visitors, your browser sends one word a day: new or returning. Your location is only used to look up the weather and isn't saved.",
   ]],
   ["What if it gets something wrong?", [
-    "Sometimes a story lands under the wrong topic, or two different stories get lumped together. I check for that every week and fix it.",
+    "Sometimes a story lands in the wrong topic. I check every week and fix it.",
   ]],
 ];
 
@@ -73,7 +68,7 @@ p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.6; }
 </style></head><body><div class="wrap">
 <a class="brand" href="/">Clean Feed</a>
 <h1>How Clean Feed works</h1>
-<p class="lede">I built Clean Feed for the news without the ads, the outrage bait and the fluff. Here's how it decides what you see. If the site ever does something this page doesn't describe, that's a bug.</p>
+<p class="lede">I built Clean Feed for the news without the ads, the outrage bait and the fluff. Here's how it works.</p>
 ${SECTIONS.map(([t, paras], i) => `<h2 id="r${i}">${h(t)}</h2>${paras.map((x) => `<p>${h(x)}</p>`).join("")}`).join("")}
 <p class="foot"><a href="/">The feed</a> <a href="/edition">Morning edition</a> <a href="/about">About</a> <a href="/day">Past days</a></p>
 </div></body></html>`;
