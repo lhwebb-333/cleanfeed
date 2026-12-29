@@ -731,6 +731,8 @@ const US_TERMS = [
   "attorney general", "justice department", "fbi", "irs", "fema", "medicaid", "medicare", "social security",
   "midterm", "midterms", "electoral", "filibuster", "impeachment", "federal judge", "federal court", "national guard",
   "trump administration", "biden administration", "trump", "veterans", "high court",
+  // Regions: weather and disaster stories name these instead of a state.
+  "east coast", "west coast", "gulf coast", "midwest", "new england", "great lakes", "nor'easter", "northeast",
   "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida", "hawaii",
   "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland", "massachusetts",
   "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
@@ -768,7 +770,7 @@ const FOREIGN_RE = termRegex(FOREIGN_TERMS);
 // Words that also describe other countries' institutions count for less.
 const US_GENERIC = new Set(["senate", "senator", "senators", "governor", "supreme court", "attorney general",
   "federal judge", "federal court", "electoral", "impeachment", "state legislature", "national guard",
-  "trump", "veterans", "high court"]);
+  "trump", "veterans", "high court", "northeast"]);
 // Feature and travel outlets: a state name there is a place, not domestic news.
 const NOT_US_NEWS = new Set(["Atlas Obscura", "Smithsonian"]);
 
