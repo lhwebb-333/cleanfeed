@@ -35,7 +35,10 @@ export function FrontPage({ beats, total, onEverything }) {
       <div className="cf-front-end">
         <p className="cf-front-end-title">That's the front page.</p>
         <p className="cf-front-end-sub">Want more? {total} stories from the last 24 hours are in Every story, newest first.</p>
-        <button className="cf-btn" onClick={onEverything}>See every story</button>
+        <div className="cf-front-end-actions">
+          <button className="cf-btn" onClick={onEverything}>See every story</button>
+          <a className="cf-textbtn" href="/edition">Today's morning edition, to read or print</a>
+        </div>
       </div>
     </>
   );

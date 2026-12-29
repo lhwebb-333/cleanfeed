@@ -1260,3 +1260,4 @@ a.cf-coverage-btn { text-decoration: none; }
 .cf-who-panel .cf-who-item:first-child { padding-top: 4px; }
 .cf-who-panel .cf-who-score { font-size: 16px; }
 .cf-who-fold { padding-top: 10px; }
+.cf-front-end-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }

@@ -3,6 +3,7 @@ import { renderArchive } from "./_lib/archive.js";
 import { renderEmbed } from "./_lib/embed.js";
 import { renderWanderAdd } from "./_lib/wander.js";
 import { renderPuzzle } from "./_lib/puzzle.js";
+import { renderEdition } from "./_lib/edition.js";
 // Server-rendered About page — crawlable by Google, zero JavaScript
 // Mirrors the About modal content but lives at /about for SEO
 
@@ -22,6 +23,8 @@ export default function handler(req, res) {
   if (req.query?.wander === "add") return renderWanderAdd(req, res);
   // /api/puzzle: today's "Who wrote it?" (see _lib/puzzle.js)
   if (req.query?.puzzle) return renderPuzzle(req, res);
+  // /edition, /edition/2026-12-29, /edition/rss.xml: the morning edition (see _lib/edition.js)
+  if (req.query?.edition) return renderEdition(req, res);
 
   const html = `<!DOCTYPE html>
 <html lang="en">

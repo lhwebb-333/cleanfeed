@@ -97,6 +97,18 @@
       "destination": "/api/about?wander=add"
     },
     {
+      "source": "/edition",
+      "destination": "/api/about?edition=latest"
+    },
+    {
+      "source": "/edition/rss.xml",
+      "destination": "/api/about?edition=rss"
+    },
+    {
+      "source": "/edition/:day",
+      "destination": "/api/about?edition=:day"
+    },
+    {
       "source": "/api/puzzle",
       "destination": "/api/about?puzzle=1"
     },

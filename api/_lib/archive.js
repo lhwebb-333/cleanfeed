@@ -224,6 +224,9 @@ export async function renderArchive(req, res) {
   }
 
   const stories = await getDay(q);
+  // That morning's edition opens the day, when there is one.
+  let edition = false;
+  try { const r = await getRedis(); edition = r ? Boolean(await r.exists(`edition:${q}`)) : false; } catch {}
   const outlets = [...new Set(stories.map((s) => s.s))];
   const named = outlets.slice(0, 4).join(", ") + (outlets.length > 4 ? " and more" : "");
   const hours = [];
@@ -236,6 +239,7 @@ export async function renderArchive(req, res) {
   const body = `
   <h1>What happened on ${esc(longDate(q))}</h1>
   <p class="sub">${stories.length ? `${stories.length} stories from ${outlets.length} outlets, in the order they happened. Times are Eastern.` : "Nothing was saved for this day."}</p>
+  ${edition ? `<p class="sub"><a href="/edition/${q}">The morning edition for this day</a>: the biggest stories and the top story on each beat, as of 7 am.</p>` : ""}
   <nav class="daynav" aria-label="Other days"><a href="/day/${prev}">Previous day</a><a href="/day">All days</a>${next <= today ? `<a href="/day/${next}">Next day</a>` : `<a href="/">Live feed</a>`}</nav>
   ${hours.map((g) => {
     const [num, suffix] = g.h.split(" ");

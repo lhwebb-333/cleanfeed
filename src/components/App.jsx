@@ -303,6 +303,8 @@ export default function App() {
               Refreshes every 5 minutes. Opinion pieces are filtered out.{" "}
               <a href="/api/reader" target="_blank" rel="noopener noreferrer">Reader mode</a>
               {" · "}
+              <a href="/edition">Morning edition</a>
+              {" · "}
               <a href="/day">Past days</a>
               {" · "}
               <a href="/embed/code">Put this on your site</a>
