@@ -313,6 +313,8 @@ export default function App() {
               {" · "}
               <a href="/how-it-works">How it works</a>
               {" · "}
+              <a href="/classroom">For classrooms</a>
+              {" · "}
               <a href="/embed/code">Put this on your site</a>
               {" · "}
               <SetupShare />

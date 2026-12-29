@@ -101,6 +101,14 @@
       "destination": "/api/about?wander=add"
     },
     {
+      "source": "/classroom",
+      "destination": "/api/about?classroom=current"
+    },
+    {
+      "source": "/classroom/:week",
+      "destination": "/api/about?classroom=:week"
+    },
+    {
       "source": "/how-it-works",
       "destination": "/api/about?how=1"
     },

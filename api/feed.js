@@ -4,6 +4,7 @@ import { archiveStories } from "./_lib/archive.js";
 import { groupStories } from "./_lib/cluster.js";
 import { savePuzzleCandidates } from "./_lib/puzzle.js";
 import { keepFirstSeen } from "./_lib/firstseen.js";
+import { saveCompareCandidates } from "./_lib/classroom.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
 const cache = { data: null, params: null, ts: 0 };
@@ -164,7 +165,11 @@ export default async function handler(req, res) {
     // Save today's stories for the daily archive pages, and file away good "Who wrote it?"
     // stories for days without a fresh one (never holds the response up long).
     await Promise.race([
-      Promise.all([archiveStories(articles).catch(() => {}), savePuzzleCandidates(articles).catch(() => {})]),
+      Promise.all([
+        archiveStories(articles).catch(() => {}),
+        savePuzzleCandidates(articles).catch(() => {}),
+        saveCompareCandidates(articles).catch(() => {}),
+      ]),
       new Promise((r) => setTimeout(r, 1500)),
     ]);
 

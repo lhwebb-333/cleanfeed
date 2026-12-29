@@ -5,6 +5,7 @@ import { renderWanderAdd, renderWanderList } from "./_lib/wander.js";
 import { renderPuzzle } from "./_lib/puzzle.js";
 import { renderEdition } from "./_lib/edition.js";
 import { renderHowItWorks } from "./_lib/howitworks.js";
+import { renderClassroom } from "./_lib/classroom.js";
 // Server-rendered About page — crawlable by Google, zero JavaScript
 // Mirrors the About modal content but lives at /about for SEO
 
@@ -30,6 +31,8 @@ export default function handler(req, res) {
   if (req.query?.edition) return renderEdition(req, res);
   // /how-it-works: the rules, in plain words
   if (req.query?.how) return renderHowItWorks(req, res);
+  // /classroom and /classroom/2026-12-28: the weekly headline comparison for teachers
+  if (req.query?.classroom) return renderClassroom(req, res);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
