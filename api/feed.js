@@ -3,6 +3,7 @@ import { signArticles } from "./_lib/share.js";
 import { archiveStories } from "./_lib/archive.js";
 import { groupStories } from "./_lib/cluster.js";
 import { savePuzzleCandidates } from "./_lib/puzzle.js";
+import { keepFirstSeen } from "./_lib/firstseen.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
 const cache = { data: null, params: null, ts: 0 };
@@ -66,6 +67,10 @@ export default async function handler(req, res) {
 
     // Step 2: group the same event from different outlets (see _lib/cluster.js)
     articles = groupStories(articles);
+
+    // Each story keeps the time it was first published, not its latest update
+    // (see _lib/firstseen.js). Never holds the feed up for long.
+    await Promise.race([keepFirstSeen(articles).catch(() => 0), new Promise((r) => setTimeout(r, 1200))]);
 
     // Detect running stories — cluster articles about the same specific story
     const STOP2 = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","has","have","had","not","its","it","with","from","by","as","this","that","says","said","say","new","up","down","out","just","also","now","after","how","why","what","who","more","been","could","would","about","into","over","than","them","they","their","these","other","first","last","most","some","make","like","will","back","take","people","trump","biden","administration","government","president","news","today","todays","latest","stories","updates","report","reports","according","amid","here","many","much","still","even","every","getting","going","know","look","well","show","shows","week","year","years","time","says","told","tells","world","state","states","country","reuters","associated","press"]);
