@@ -12,7 +12,7 @@ const KEEP_SECONDS = 400 * 24 * 60 * 60;
 const memory = new Map(); // local preview only: date -> Map(id -> story)
 
 let redisPromise = null;
-function getRedis() {
+export function getRedis() {
   // The project's Upstash keys may use either naming (Vercel KV integration: KV_REST_API_*).
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;

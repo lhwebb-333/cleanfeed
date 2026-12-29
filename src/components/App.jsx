@@ -50,8 +50,10 @@ export default function App() {
 
   // Trial: a short front page first, with the full feed one tap away.
   const [view, setViewState] = useState(() => {
+    if (window.location.pathname === "/who") return "front";
     try { return localStorage.getItem("cleanfeed-view") || "front"; } catch { return "front"; }
   });
+  // thecleanfeed.app/who opens straight to today's "Who wrote it?" (see Puzzle.jsx).
   const setView = (v) => {
     setViewState(v);
     try { localStorage.setItem("cleanfeed-view", v); } catch {}

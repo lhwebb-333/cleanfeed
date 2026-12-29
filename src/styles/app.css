@@ -1189,3 +1189,49 @@ button { font: inherit; color: inherit; }
 .cf-modal-list { margin: 0 0 12px; padding-left: 18px; font-family: var(--serif); font-size: 14.5px; line-height: 1.55; color: var(--text-strong); }
 .cf-modal-note { margin: 0 0 16px; font-size: 11px; line-height: 1.5; color: var(--text-faint); }
 .cf-modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+
+/* "Who wrote it?" */
+.cf-who {
+  display: grid;
+  grid-template-columns: var(--spine) minmax(0, var(--read));
+  column-gap: 40px;
+  margin-top: 18px;
+  padding: 4px 0 18px;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--toolbar-h, 76px) + 12px);
+}
+.cf-who-mark { padding: 22px 0; }
+.cf-who-body { padding-top: 22px; }
+.cf-who-list { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: who; }
+.cf-who-item { padding: 14px 0 16px; border-top: 1px solid var(--border-subtle); }
+.cf-who-item:first-child { border-top: 0; padding-top: 0; }
+.cf-who-headline {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-variation-settings: "opsz" 24, "wght" 500;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-strong);
+}
+.cf-who-headline a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 4px; }
+.cf-who-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-who-answer { margin: 0; font-size: 11px; font-weight: 600; }
+.cf-who-item.is-right .cf-who-answer { color: var(--up); }
+.cf-who-item.is-wrong .cf-who-answer { color: var(--down); }
+.cf-who-score {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: 18.5px;
+  font-variation-settings: "opsz" 24, "wght" 500;
+  color: var(--text-strong);
+}
+.cf-who-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.cf-who-next { font-size: 11px; color: var(--text-faint); }
+.cf-who .cf-btn:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 900px) {
+  .cf-who { display: block; }
+  .cf-who-mark { padding: 18px 0 4px; }
+  .cf-who-body { padding-top: 14px; }
+}
+a.cf-coverage-btn { text-decoration: none; }

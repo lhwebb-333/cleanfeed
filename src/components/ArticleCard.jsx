@@ -4,6 +4,7 @@ import { storyShareUrl, shareOrCopy } from "../utils/share";
 import { timeAgo } from "../utils/time";
 import { getSourceColor } from "../utils/sources";
 import { CATEGORIES } from "../utils/sources";
+import { usePuzzleLocked } from "../utils/puzzleLock";
 
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
 
@@ -59,6 +60,8 @@ export function ArticleCard({ article, compact = false }) {
   const others = links.filter((sl) => sl.source !== article.source);
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
   const canCompare = others.length > 0 && links.every((sl) => sl.title);
+  // Today's "Who wrote it?" story keeps its comparison shut until the puzzle is played.
+  const locked = usePuzzleLocked(article);
   const shareUrl = storyShareUrl(article);
   const onShare = async (e) => {
     stop(e);
@@ -101,7 +104,15 @@ export function ArticleCard({ article, compact = false }) {
 
       {links.length > 1 && (
         <div className="cf-coverage">
-          {canCompare ? (
+          {canCompare && locked ? (
+            <a className="cf-coverage-btn" href="#who" onClick={(e) => { stop(e); e.preventDefault(); document.getElementById("who")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              <span className="cf-dots" aria-hidden="true">
+                {links.slice(0, 5).map((sl) => <span key={sl.source} style={{ "--src": getSourceColor(sl.source) }} />)}
+              </span>
+              <span className="cf-coverage-n">{links.length} outlets</span>
+              <span className="cf-coverage-cta">Answers in today's Who wrote it?</span>
+            </a>
+          ) : canCompare ? (
             // One control: the outlets' colours, the count, and a way in to compare.
             <button className="cf-coverage-btn" aria-expanded={compareOpen}
               aria-label={`Compare how ${links.length} outlets headlined this story`}
@@ -124,7 +135,7 @@ export function ArticleCard({ article, compact = false }) {
               ))}
             </>
           )}
-          {compareOpen && (
+          {compareOpen && !locked && (
             <ol className="cf-compare">
               {links.map((sl) => (
                 <li key={sl.source} style={{ "--src": getSourceColor(sl.source) }}>

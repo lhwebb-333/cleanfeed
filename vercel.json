@@ -97,6 +97,10 @@
       "destination": "/api/about?wander=add"
     },
     {
+      "source": "/api/puzzle",
+      "destination": "/api/about?puzzle=1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
