@@ -58,6 +58,9 @@ export function About({ open, onClose }) {
             ×
           </button>
         </div>
+        <p style={{ fontFamily: theme.fonts.serif, fontSize: 14.5, lineHeight: 1.5, color: theme.colors.text, margin: "0 0 20px" }}>
+          Every rule the site follows, in plain words: <a href="/how-it-works" style={{ color: "var(--accent)" }}>How Clean Feed works</a>.
+        </p>
 
         <p
           style={{

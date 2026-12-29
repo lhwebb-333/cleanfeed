@@ -311,6 +311,8 @@ export default function App() {
               {" · "}
               <a href="/wander">Wander</a>
               {" · "}
+              <a href="/how-it-works">How it works</a>
+              {" · "}
               <a href="/embed/code">Put this on your site</a>
               {" · "}
               <SetupShare />

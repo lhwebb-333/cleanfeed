@@ -101,6 +101,10 @@
       "destination": "/api/about?wander=add"
     },
     {
+      "source": "/how-it-works",
+      "destination": "/api/about?how=1"
+    },
+    {
       "source": "/edition",
       "destination": "/api/about?edition=latest"
     },

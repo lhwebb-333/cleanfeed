@@ -4,6 +4,7 @@ import { renderEmbed } from "./_lib/embed.js";
 import { renderWanderAdd, renderWanderList } from "./_lib/wander.js";
 import { renderPuzzle } from "./_lib/puzzle.js";
 import { renderEdition } from "./_lib/edition.js";
+import { renderHowItWorks } from "./_lib/howitworks.js";
 // Server-rendered About page — crawlable by Google, zero JavaScript
 // Mirrors the About modal content but lives at /about for SEO
 
@@ -27,6 +28,8 @@ export default function handler(req, res) {
   if (req.query?.puzzle) return renderPuzzle(req, res);
   // /edition, /edition/2026-12-29, /edition/rss.xml: the morning edition (see _lib/edition.js)
   if (req.query?.edition) return renderEdition(req, res);
+  // /how-it-works: the rules, in plain words
+  if (req.query?.how) return renderHowItWorks(req, res);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -262,6 +265,7 @@ export default function handler(req, res) {
   </p>
 
   <h2>What We Edit (and why)</h2>
+  <p style="font-size:14px;margin:0 0 12px;">Every rule, in plain words: <a href="/how-it-works">How Clean Feed works</a>.</p>
   <div class="box">
     <p style="font-size:14px;margin-bottom:14px;">
       Clean Feed has no ranking algorithm. Every article appears in the order it was published.
