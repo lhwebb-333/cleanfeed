@@ -31,7 +31,9 @@ export default async function handler(req, res) {
     // Count unique visitor (fire-and-forget, don't await)
     countPageView(req);
     const { source: sourceFilter, category: categoryFilter } = req.query;
-    const limit = Math.min(parseInt(req.query.limit) || 300, 1000);
+    // Same default as the site asks for (limit=1000), so the email and widget see the full window
+    // and share the site's cached build.
+    const limit = Math.min(parseInt(req.query.limit) || 1000, 1000);
 
     // Check in-memory cache (keyed on source+category+limit)
     const cacheKey = `${sourceFilter || ""}|${categoryFilter || ""}|${limit}`;

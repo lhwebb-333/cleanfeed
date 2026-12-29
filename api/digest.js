@@ -235,7 +235,7 @@ const DARK_CSS = `
 
 // `at` (ms) rebuilds the email as it would have looked at that moment, for previews.
 export async function buildDigest({ at } = {}) {
-  const [feed, markets, today] = await Promise.all([getJson("/api/feed"), getJson("/api/markets"), getJson("/api/today")]);
+  const [feed, markets, today] = await Promise.all([getJson("/api/feed?limit=1000"), getJson("/api/markets"), getJson("/api/today")]);
   const articles = (feed?.articles || []).filter((a) => a.title && a.link && a.pubDate && new Date(a.pubDate).getTime() <= (at || Infinity));
   if (!articles.length) throw new Error("feed unavailable");
 

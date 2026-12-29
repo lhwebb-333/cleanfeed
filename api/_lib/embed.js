@@ -6,7 +6,7 @@
 // sites. Each headline opens the story's comparison page on Clean Feed.
 
 const SITE = "https://thecleanfeed.app";
-const FEED_URL = process.env.EMBED_FEED_URL || `${SITE}/api/feed`;
+const FEED_URL = process.env.EMBED_FEED_URL || `${SITE}/api/feed?limit=1000`;
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const outletCount = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
