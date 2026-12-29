@@ -1,8 +1,5 @@
 import { ArticleCard } from "./ArticleCard";
 import { FinancialCard } from "./FinancialCard";
-import { useState } from "react";
-import { ShareIcon } from "./Icons";
-import { caughtUpText, shareOrCopy } from "../utils/share";
 import { timeAgo } from "../utils/time";
 
 // The feed is strictly chronological, so we set it in time: every run of stories
@@ -38,7 +35,6 @@ function groupByHour(articles) {
 }
 
 export function FeedList({ articles, loading, error, onRetry, more = null, hoursWindow = 3, lastSeen = null }) {
-  const [note, setNote] = useState("");
   if (loading) {
     return (
       <div className="cf-feed-state" aria-live="polite">
@@ -118,13 +114,6 @@ export function FeedList({ articles, loading, error, onRetry, more = null, hours
         <p className="cf-caught-up-title">You're caught up.</p>
         <p className="cf-caught-up-sub">That's everything the wires have published in this window. Go enjoy your day.</p>
         <div className="cf-caught-up-actions">
-          <button className="cf-btn cf-btn-quiet" onClick={async () => {
-            const text = caughtUpText(articles, hoursWindow);
-            const r = await shareOrCopy({ title: "Clean Feed", text, url: window.location.origin });
-            if (r === "copied") { setNote("Copied"); setTimeout(() => setNote(""), 1800); }
-          }}>
-            <ShareIcon size={15} /> {note || "Share that you're caught up"}
-          </button>
           <a className="cf-textbtn" href="#digest">Get this every morning at 7 am</a>
         </div>
       </div>

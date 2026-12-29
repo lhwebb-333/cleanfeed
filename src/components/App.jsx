@@ -243,6 +243,8 @@ export default function App() {
           <button role="tab" aria-selected={!showFront} className={!showFront ? "is-on" : ""} onClick={() => setView("all")}>
             Every story{newCount > 0 && <span className="cf-views-new">{newCount > 99 ? "99+" : newCount} new</span>}
           </button>
+          {/* A page of its own: this morning's edition, to read, print or follow by RSS. */}
+          <a className="cf-views-link" href="/edition">Morning edition</a>
         </div>
         {!showFront && <TopicRail
           enabledCategories={enabledCategories} toggleCategory={toggleCategory} showAll={enableAllCats}
@@ -306,6 +308,8 @@ export default function App() {
               <a href="/edition">Morning edition</a>
               {" · "}
               <a href="/day">Past days</a>
+              {" · "}
+              <a href="/wander">Wander</a>
               {" · "}
               <a href="/embed/code">Put this on your site</a>
               {" · "}

@@ -1262,3 +1262,14 @@ a.cf-coverage-btn { text-decoration: none; }
 .cf-who-fold { padding-top: 10px; }
 .cf-front-end-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 a.cf-textbtn { text-decoration: none; }
+.cf-views .cf-views-link {
+  padding: 8px 0 9px;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-variation-settings: "opsz" 18, "wght" 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.cf-views .cf-views-link:hover { color: var(--text-strong); }
+@media (max-width: 380px) { .cf-views { gap: 16px; } .cf-views button, .cf-views .cf-views-link { font-size: 14.5px; } }

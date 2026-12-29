@@ -32,7 +32,7 @@ export function DigestSignup() {
     <div className="cf-digest" id="digest">
       <p className="cf-digest-title">The morning digest</p>
       <p className="cf-digest-text">
-        Yesterday's most widely reported stories, in your inbox at 7:00 am ET. No tracking pixels, no click counting, one-click unsubscribe.
+        The morning edition in your inbox at 7:00 am ET: the biggest stories and the top story on each beat. No tracking pixels, no click counting, one-click unsubscribe.
       </p>
       {status === "done" ? (
         <p className="cf-digest-done" role="status">Subscribed. Your first digest arrives tomorrow at 7:00 am ET.</p>
