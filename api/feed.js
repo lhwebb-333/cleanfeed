@@ -1,6 +1,7 @@
 import { fetchSource, fetchTopicFeeds, fetchSupplementalFeeds, normalizeForDedup, enrichDescriptions, reclassifyWorld, SOURCES } from "./_lib/shared.js";
 import { signArticles } from "./_lib/share.js";
 import { archiveStories } from "./_lib/archive.js";
+import { groupStories } from "./_lib/cluster.js";
 
 // In-memory cache — survives across warm Vercel invocations, saves CPU on repeat requests
 const cache = { data: null, params: null, ts: 0 };
@@ -81,76 +82,8 @@ export default async function handler(req, res) {
       return true;
     });
 
-    // Step 2: Detect multi-source stories + collapse duplicates
-    const STOP_WORDS = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","be","been","being","has","have","had","do","does","did","will","would","could","should","may","might","can","shall","not","no","its","it","he","she","they","we","you","i","my","your","his","her","their","our","this","that","these","those","with","from","by","as","into","about","over","after","before","between","under","during","up","down","out","off","than","too","very","just","also","now","new","says","said","say"]);
-
-    function getKeywords(title) {
-      return title.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/)
-        .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
-    }
-
-    // Build story clusters — group articles about the same event
-    const wireServices = new Set(["Reuters", "AP News", "BBC", "NPR"]);
-    const clusters = []; // each cluster: { primary, sources: Set, dupeIndices: Set }
-    const clustered = new Set(); // indices already assigned to a cluster
-
-    for (let i = 0; i < articles.length; i++) {
-      if (clustered.has(i)) continue;
-      const a = articles[i];
-      const aWords = new Set(getKeywords(a.title));
-      if (aWords.size < 3) continue;
-
-      const aTime = new Date(a.pubDate).getTime();
-      const cluster = { primary: i, sources: new Set([a.source]), dupeIndices: new Set() };
-
-      for (let j = i + 1; j < articles.length; j++) {
-        if (clustered.has(j)) continue;
-        const b = articles[j];
-
-        // Within 24 hours
-        const bTime = new Date(b.pubDate).getTime();
-        if (Math.abs(aTime - bTime) > 24 * 60 * 60 * 1000) continue;
-
-        const bWords = getKeywords(b.title);
-        if (bWords.length < 3) continue;
-        const overlap = bWords.filter((w) => aWords.has(w)).length;
-        const overlapRatio = overlap / Math.min(aWords.size, bWords.length);
-
-        if (overlapRatio >= 0.35 && overlap >= 3) {
-          cluster.sources.add(b.source);
-          cluster.dupeIndices.add(j);
-          clustered.add(j);
-        }
-      }
-
-      if (cluster.sources.size >= 2) {
-        clusters.push(cluster);
-        clustered.add(i); // mark primary as clustered too
-      }
-    }
-
-    // Apply cluster info to primary articles, remove dupes
-    const dupeIndices = new Set();
-    for (const cluster of clusters) {
-      const primary = articles[cluster.primary];
-      primary.multiSource = true;
-      primary.sourceCount = cluster.sources.size;
-      primary.coveredBy = [...cluster.sources];
-      // Collect links from all versions so user can pick
-      // Each outlet's own headline is kept too, so readers can compare how it was framed.
-      // One entry per outlet (an outlet can appear in a cluster more than once).
-      primary.sourceLinks = [{ source: primary.source, link: primary.link, title: primary.title, pubDate: primary.pubDate }];
-      for (const idx of cluster.dupeIndices) {
-        const dupe = articles[idx];
-        if (dupe.link && !primary.sourceLinks.some((sl) => sl.source === dupe.source)) {
-          primary.sourceLinks.push({ source: dupe.source, link: dupe.link, title: dupe.title, pubDate: dupe.pubDate });
-        }
-        dupeIndices.add(idx);
-      }
-    }
-
-    // Remove duplicate articles (keep the primary from each cluster)
-    articles = articles.filter((_, idx) => !dupeIndices.has(idx));
+    // Step 2: group the same event from different outlets (see _lib/cluster.js)
+    articles = groupStories(articles);
 
     // Detect running stories — cluster articles about the same specific story
     const STOP2 = new Set(["the","a","an","and","or","but","in","on","at","to","for","of","is","are","was","were","has","have","had","not","its","it","with","from","by","as","this","that","says","said","say","new","up","down","out","just","also","now","after","how","why","what","who","more","been","could","would","about","into","over","than","them","they","their","these","other","first","last","most","some","make","like","will","back","take","people","trump","biden","administration","government","president","news","today","todays","latest","stories","updates","report","reports","according","amid","here","many","much","still","even","every","getting","going","know","look","well","show","shows","week","year","years","time","says","told","tells","world","state","states","country","reuters","associated","press"]);
