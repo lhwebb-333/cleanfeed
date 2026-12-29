@@ -98,11 +98,12 @@ const CATEGORY_KEYWORDS = {
     "free agent", "signs with", "signed with", "signing",
     "wide receiver", "quarterback", "running back", "tight end",
     "point guard", "center fielder", "shortstop", "goaltender",
-    "paralympic", "paralympics",
+    "paralympic", "paralympics", "volleyball", "basketball", "baseball", "hockey",
+    "point streak", "overtime", "concussion",
     "pga tour", "lpga", "golf tour",
-    "scorer", "rebound", " draft ", "draft pick", "draft class",
+    "scorer", " draft ", "draft pick", "draft class",
     "edge rusher", "defensive end", "linebacker", "cornerback",
-    "safety ", "offensive line", "punter", "kicker",
+    "offensive line", "punter", "kicker",
     "cycling", "cyclist", "tour de france", "giro",
     // Results & action (specific enough to avoid false positives)
     "goal scored", "batting", "stadium", "medal", "manager sacked",
@@ -191,7 +192,8 @@ const CATEGORY_KEYWORDS = {
     "jobs report", "payroll", "consumer spending", "retail sales",
     "housing market", "real estate", "bankruptcy", "debt ceiling",
     "treasury", "central bank", "rate hike", "rate cut",
-    "market cap", "investor", "investment", "portfolio",
+    "market cap", "investor", "investment", "portfolio", "record high", "all-time high",
+    "factory output", "industrial output", "manufacturing", "bank of japan", "inflationary", "yen",
     "commodity", "gold price", "silver price", "copper",
     "crypto", "crypto exchange",
     // Major companies in financial context
@@ -210,7 +212,7 @@ const CATEGORY_KEYWORDS = {
   tech: [
     " ai ", " ai,", " ai.", "artificial intelligence", "openai", "google", "apple",
     "microsoft", "amazon prime", "amazon web", "amazon.com", "aws ", "meta", "nvidia", "semiconductor",
-    "software", "startup", "cyber", "hack", "data breach", "app ",
+    "software", "startup", "cyber", "cybersecurity", "cyberattack", "hack", "hacker", "hacked", "data breach", "app ",
     "smartphone", "robot", "autonomous", "blockchain",
     "cloud computing", "cloud service", "machine learning", "silicon valley",
     "spacex", "tesla",
@@ -247,13 +249,13 @@ const CATEGORY_KEYWORDS = {
     "grammy", "grammys", "bafta", "cannes", "sundance", "venice film",
     "netflix", "disney+", "hbo", "hulu", "amazon prime video",
     "streaming", "premiere", "trailer", "season finale", "series finale",
-    "showrunner", "screenwriter", "director", "actress", "actor",
-    "box office", "opening weekend", "studio", "warner bros", "universal",
+    "showrunner", "screenwriter", "film director", "actress", "actor",
+    "box office", "opening weekend", "film studio", "warner bros", "universal pictures",
     "paramount", "sony pictures", "lionsgate", "a24",
     "tv show", "tv series", "television",
     // Music
-    "album", "single", "concert", "tour ", "festival",
-    "billboard", "charts", "platinum", "grammy",
+    "album", "concert", "tour ", "festival",
+    "billboard", "charts", "grammy",
     "songwriter", "rapper", "singer", "band ",
     "coachella", "glastonbury", "lollapalooza",
     "record label", "music video", "ep ",
@@ -261,7 +263,7 @@ const CATEGORY_KEYWORDS = {
     "broadway", "theater", "theatre", "musical",
     "exhibition", "museum", "gallery", "art exhibit",
     "best-seller", "bestseller", "book review", "author",
-    "novel", "memoir", "pulitzer",
+    "novel", "memoir", "pulitzer", "book", "fiction", "thriller", "horror", "poetry",
     "fashion week", "met gala", "red carpet",
     "comedian", "stand-up", "comedy special",
     // Celebrity news (factual only — the classifier + opinion filter handle gossip)
@@ -271,7 +273,7 @@ const CATEGORY_KEYWORDS = {
     "esports", "e-sports",
   ],
   science: [
-    "nasa", "outer space", "planet", "asteroid", "climate change", "fossil",
+    "nasa", "outer space", "planet", "asteroid", "climate", "fossil", "embryo", "embryonic",
     "species", "evolution", "genome", "dna", "physics", "ocean",
     "earthquake", "volcano", "research finds", "study finds",
     "scientists", "researchers", "experiment", "telescope", "mars",
@@ -331,14 +333,26 @@ function isJournalPaper(title = "", description = "", source = "", link = "") {
   return false;
 }
 
-function classifyArticle(title = "", description = "", feedCategory = "world", trustFeed = true) {
+// Keywords match whole words only ("racing" no longer matches "embracing", "cycling" no longer
+// matches "recycling"), with an optional plural. A keyword listed in both singular and plural
+// counts once.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const KEYWORD_MATCHERS = Object.fromEntries(Object.entries(CATEGORY_KEYWORDS).map(([cat, list]) => {
+  const words = [...new Set(list.map((k) => k.trim().toLowerCase()).filter(Boolean))];
+  const kept = words.filter((k) => !(k.endsWith("s") && words.includes(k.slice(0, -1))));
+  return [cat, kept.map((k) => new RegExp(`(^|[^a-z0-9])${escapeRe(k)}(s|es)?(?![a-z0-9])`))];
+}));
+
+// Outlets that only cover one subject. Their stories keep that subject unless another
+// subject clearly wins.
+const SPECIALIST_SOURCES = new Set(["Phys.org", "Nature", "STAT News", "KFF Health", "Ars Technica", "MIT Tech Review", "Smithsonian", "Atlas Obscura"]);
+
+function classifyArticle(title = "", description = "", feedCategory = "world", trustFeed = true, source = "") {
   const text = `${title} ${description}`.toLowerCase();
   const scores = {};
-  for (const [cat, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+  for (const [cat, matchers] of Object.entries(KEYWORD_MATCHERS)) {
     scores[cat] = 0;
-    for (const kw of keywords) {
-      if (text.includes(kw)) scores[cat]++;
-    }
+    for (const re of matchers) if (re.test(text)) scores[cat]++;
   }
   let bestCat = feedCategory;
   let bestScore = 0;
@@ -346,14 +360,22 @@ function classifyArticle(title = "", description = "", feedCategory = "world", t
     if (score > bestScore) { bestScore = score; bestCat = cat; }
   }
 
-  // No keywords matched at all — default to "world".
-  // If it were truly sports/tech/etc, at least one keyword would match.
-  if (bestScore === 0) return "world";
+  // No keywords matched at all: "world", except for a specialist outlet, which keeps its subject.
+  // (Some "section" feeds are really keyword searches that return everything, so a feed tag
+  // alone isn't trusted.)
+  if (bestScore === 0) return SPECIALIST_SOURCES.has(source) ? feedCategory : "world";
 
   // If caller says don't trust the feed tag (e.g. supplemental sources with fixed categories),
   // let keyword scoring decide with a lower bar
   if (!trustFeed) {
-    return bestCat;
+    // A general outlet's feed: the keywords decide.
+    if (feedCategory === "world" || !SPECIALIST_SOURCES.has(source)) return bestCat;
+    // A specialist feed (tech, science, health, money...): keep its topic unless another
+    // specialist topic wins by two or more. General "world" words in a tech story
+    // ("government", "attack") don't move it.
+    const own = scores[feedCategory] || 0;
+    if (bestCat !== feedCategory && bestCat !== "world" && bestScore - own >= 2) return bestCat;
+    return feedCategory;
   }
 
   // Specialized feed category must score at least 1 on its own keywords
@@ -760,18 +782,33 @@ function isUSStory(a) {
   } catch {}
   // "US"/"U.S." as a capitalized word in the headline (case-sensitive, so never the pronoun "us").
   const usWord = /(^|[^A-Za-z])U\.?S\.?(?![A-Za-z])/.test(title) ? 1 : 0;
-  return usWord + usSignals(title, 2) + usSignals(a.description || "", 1) >= 2;
+  const inTitle = usWord + usSignals(title, 2);
+  // A foreign place in the recap and nothing American in the headline: it's a world story
+  // ("Crans-Montana fire: one year on" with "Switzerland" in the recap).
+  if (!inTitle && (a.description || "").match(FOREIGN_RE)) return false;
+  return inTitle + usSignals(a.description || "", 1) >= 2;
 }
 
-// Second pass for stories still filed under "world": first the URL section, then the
-// keyword classifier again now that Reuters/AP stories have their recap text, then U.S.
+// Deaths and disasters are hard news even when they happen at a concert, a stadium or a
+// company: "crowd crush kills 21 at rap concert" is not entertainment.
+const HARD_NEWS_RE = /(^|[^a-z])(kills?|killed|death toll|crush|stampede|shooting|stabbing|wounded|explosion|massacre|gunmen|hostages?)(?![a-z])/i;
+const SOFT_TOPICS = new Set(["entertainment", "sports", "financial"]);
+
+// Second pass over every story, now that links and recaps are in hand:
+// 1. The publisher's URL section (reuters.com/sports/...) beats headline keywords.
+// 2. Stories still under "world" get the keyword check again with their recap text.
+// 3. Deaths and disasters filed under entertainment, sports or money move to the news.
+// 4. Domestic stories under "world" move to U.S.
 export function reclassifyWorld(articles) {
   let moved = 0;
   for (const a of articles) {
-    if (a.category !== "world") continue;
-    let next = sectionCategory(a.link) || (a.description ? classifyArticle(a.title, a.description, "world") : "world");
+    const before = a.category;
+    const section = sectionCategory(a.link);
+    let next = section || a.category;
+    if (!section && next === "world" && a.description) next = classifyArticle(a.title, a.description, "world");
+    if (SOFT_TOPICS.has(next) && section !== next && HARD_NEWS_RE.test(a.title || "")) next = "world";
     if (next === "world" && isUSStory(a)) next = "us";
-    if (next !== "world") { a.category = next; moved++; }
+    if (next !== before) { a.category = next; moved++; }
   }
   return moved;
 }
@@ -1081,7 +1118,7 @@ export async function fetchSupplementalFeeds() {
         pubDate: item.isoDate || item.pubDate,
         source: name,
         color,
-        category: classifyArticle(item.title, rawDesc, category, false),
+        category: classifyArticle(item.title, rawDesc, category, false, name),
         ...(serendipity ? { serendipity: true } : {}),
       });
     }
@@ -1149,7 +1186,7 @@ export async function fetchTopicFeeds() {
           pubDate: item.isoDate || item.pubDate,
           source: sourceInfo.name,
           color: sourceInfo.color,
-          category: classifyArticle(title, rawDesc, category, false),
+          category: classifyArticle(title, rawDesc, category, false, sourceInfo.name),
         });
       }
     } catch (err) {
