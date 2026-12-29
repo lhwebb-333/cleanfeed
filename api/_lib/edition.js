@@ -398,10 +398,14 @@ export async function getEdition(day = null, { create = false } = {}) {
   const redis = await getRedis();
   const now = Date.now();
   const today = etDate(now);
-  const due = create || etHour(now) >= 7;
+  // Frozen from 7 am Eastern (6 am for the morning email, which goes out at 7 or 8 depending
+  // on daylight time). Anything earlier gets a fresh, unsaved copy.
+  const hour = etHour(now);
+  const due = hour >= 7 || (create && hour >= 6);
   if (!day) {
     const saved = await loadEdition(redis, today);
     if (saved) return saved;
+    if (create && !due) return assembleEdition();
     if (due) return saveEdition(redis, await assembleEdition());
     const [latest] = await editionDays(redis, 1);
     return latest ? loadEdition(redis, latest) : saveEdition(redis, await assembleEdition());
