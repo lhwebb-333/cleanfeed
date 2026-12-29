@@ -146,12 +146,12 @@ export function TopicRibbon({
         minHeight: 44,
       }}>
         <button className="ribbon-label" onClick={() => toggle("sources")} aria-expanded={openSection === "sources"} style={{
-          ...lblStyle(theme), fontSize: 12, background: "none", border: "none", cursor: "pointer",
+          ...lblStyle(theme), fontSize: 11, background: "none", border: "none", cursor: "pointer",
           padding: `3px 8px 3px ${theme.spacing.lg}px`, display: "inline-flex", alignItems: "center", gap: 5,
         }}>
           <DisclosureIcon open={openSection === "sources"} />
           Sources
-          <span className="ribbon-count" style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
+          <span className="ribbon-count" style={{ fontSize: 11, fontWeight: 400, color: theme.colors.textFaint }}>
             {totalActiveSourceCount}/{totalSourceCount}
           </span>
         </button>
@@ -160,12 +160,12 @@ export function TopicRibbon({
           <>
             <span style={{ width: 1, height: 14, background: theme.colors.border, flexShrink: 0, margin: "0 4px" }} />
             <button className="ribbon-label" onClick={() => toggle("scores")} aria-expanded={openSection === "scores"} style={{
-              ...lblStyle(theme), fontSize: 12, background: "none", border: "none", cursor: "pointer",
+              ...lblStyle(theme), fontSize: 11, background: "none", border: "none", cursor: "pointer",
               padding: "3px 12px", display: "inline-flex", alignItems: "center", gap: 5,
             }}>
               <DisclosureIcon open={openSection === "scores"} />
               Sports
-              <span className="ribbon-count" style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
+              <span className="ribbon-count" style={{ fontSize: 11, fontWeight: 400, color: theme.colors.textFaint }}>
                 {Object.keys(gamesByLeague).length}
               </span>
             </button>
@@ -293,7 +293,7 @@ export function FilterRibbon({
       }}>
         <DisclosureIcon open={open} />
         Filters
-        <span style={{ fontSize: 12, fontWeight: 400, color: theme.colors.textFaint }}>
+        <span style={{ fontSize: 11, fontWeight: 400, color: theme.colors.textFaint }}>
           {summary}
         </span>
       </button>
@@ -436,7 +436,7 @@ export function TodayRibbon({ place = "" }) {
         <DisclosureIcon open={open} />
         Today
         <span style={{
-          fontFamily: theme.fonts.mono, fontSize: 12,
+          fontFamily: theme.fonts.mono, fontSize: 11,
           color: theme.colors.textFaint,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           flex: 1, minWidth: 0,
@@ -456,7 +456,7 @@ export function TodayRibbon({ place = "" }) {
         }}>
           {/* Date + Sun + Moon */}
           <div style={{
-            fontFamily: theme.fonts.mono, fontSize: 12,
+            fontFamily: theme.fonts.mono, fontSize: 11,
             display: "flex", gap: 12, flexWrap: "wrap", color: theme.colors.textMuted,
           }}>
             <span style={{ color: theme.colors.textStrong, fontWeight: 600 }}>{date.full}</span>
@@ -468,7 +468,7 @@ export function TodayRibbon({ place = "" }) {
           {/* Calendar events */}
           {calendar.length > 0 && (
             <div style={{
-              fontFamily: theme.fonts.mono, fontSize: 12,
+              fontFamily: theme.fonts.mono, fontSize: 11,
               display: "flex", gap: 8, flexWrap: "wrap",
             }}>
               {calendar.map((e, i) => (
@@ -477,7 +477,7 @@ export function TodayRibbon({ place = "" }) {
                   background: e.type === "fomc" ? "var(--accent-soft)" : "rgba(100,100,255,0.08)",
                   border: `1px solid ${e.type === "fomc" ? "var(--accent-line)" : "rgba(100,100,255,0.2)"}`,
                   color: e.type === "fomc" ? "var(--accent)" : theme.colors.textMuted,
-                  fontSize: 12, fontWeight: 600,
+                  fontSize: 11, fontWeight: 600,
                 }}>
                   {e.text}
                 </span>
@@ -512,16 +512,16 @@ export function TodayRibbon({ place = "" }) {
           {history.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <span style={{
-                fontFamily: theme.fonts.mono, fontSize: 11.5, fontWeight: 600,
+                fontFamily: theme.fonts.mono, fontSize: 11, fontWeight: 600,
                 color: theme.colors.textGhost, letterSpacing: "0",
               }}>On this day</span>
               {history.map((h, i) => (
                 <p key={i} style={{
-                  fontFamily: theme.fonts.serif, fontSize: 13, lineHeight: 1.4,
+                  fontFamily: theme.fonts.serif, fontSize: 11, lineHeight: 1.4,
                   color: i === 0 ? theme.colors.text : theme.colors.textMuted,
                   margin: 0,
                 }}>
-                  <span style={{ fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600, color: theme.colors.textStrong, marginRight: 6 }}>
+                  <span style={{ fontFamily: theme.fonts.mono, fontSize: 11, fontWeight: 600, color: theme.colors.textStrong, marginRight: 6 }}>
                     {h.year}
                   </span>
                   {h.text}
@@ -538,14 +538,14 @@ export function TodayRibbon({ place = "" }) {
 // Shared styles
 function lblStyle(theme) {
   return {
-    fontFamily: theme.fonts.sans, fontSize: 12, fontWeight: 600,
+    fontFamily: theme.fonts.sans, fontSize: 11, fontWeight: 600,
     color: theme.colors.textStrong, letterSpacing: "0", flexShrink: 0,
   };
 }
 
 function pillBase(theme) {
   return {
-    fontFamily: theme.fonts.sans, fontSize: 12, fontWeight: 500,
+    fontFamily: theme.fonts.sans, fontSize: 11, fontWeight: 500,
     padding: "5px 12px", borderRadius: theme.radii.pill, cursor: "pointer",
     whiteSpace: "nowrap", flexShrink: 0, letterSpacing: "0",
     transition: theme.transitions.fast, lineHeight: 1.3,
@@ -554,7 +554,7 @@ function pillBase(theme) {
 
 function inputStyle(theme, borderColor) {
   return {
-    fontFamily: theme.fonts.sans, fontSize: 12, padding: "5px 12px", width: 140,
+    fontFamily: theme.fonts.sans, fontSize: 11, padding: "5px 12px", width: 140,
     background: theme.colors.surface, border: `1px solid ${borderColor || theme.colors.border}`,
     borderRadius: theme.radii.pill, color: theme.colors.text, outline: "none",
   };

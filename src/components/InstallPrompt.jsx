@@ -67,14 +67,14 @@ export function InstallPrompt() {
     }}>
       <div style={{ flex: 1 }}>
         <p style={{
-          fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
+          fontFamily: theme.fonts.mono, fontSize: 11, fontWeight: 600,
           color: theme.colors.textStrong, marginBottom: 3,
         }}>
           Install Clean Feed
         </p>
         {nativePrompt ? (
           <button onClick={handleNativeInstall} style={{
-            fontFamily: theme.fonts.mono, fontSize: 12, fontWeight: 600,
+            fontFamily: theme.fonts.mono, fontSize: 11, fontWeight: 600,
             padding: "4px 12px", background: theme.colors.textStrong,
             color: theme.colors.bg, border: "none", borderRadius: theme.radii.sm,
             cursor: "pointer", letterSpacing: "0",
@@ -83,7 +83,7 @@ export function InstallPrompt() {
           </button>
         ) : (
           <p style={{
-            fontFamily: theme.fonts.mono, fontSize: 12,
+            fontFamily: theme.fonts.mono, fontSize: 11,
             color: theme.colors.textMuted, lineHeight: 1.4,
           }}>
             {isIOS()

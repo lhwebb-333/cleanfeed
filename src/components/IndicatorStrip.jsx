@@ -108,7 +108,7 @@ export function IndicatorStrip() {
             <span
               style={{
                 fontFamily: theme.fonts.mono,
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: 700,
                 color: theme.colors.textStrong,
                 letterSpacing: "-0.02em",

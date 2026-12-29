@@ -157,14 +157,14 @@ export function WeatherBar() {
         }}
       >
         {/* Icon */}
-        <span style={{ fontSize: 12.5, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
+        <span style={{ fontSize: 11, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
 
         {/* Temp — clickable to toggle F/C */}
         <span
           onClick={(e) => { e.stopPropagation(); toggleUnit(); }}
           style={{
             fontFamily: theme.fonts.mono,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: 700,
             color: theme.colors.textStrong,
             letterSpacing: "-0.02em",
@@ -224,7 +224,7 @@ export function WeatherBar() {
           {today.detail && (
             <p style={{
               fontFamily: theme.fonts.serif,
-              fontSize: 12,
+              fontSize: 11,
               lineHeight: 1.5,
               color: theme.colors.textMuted,
               margin: 0,
@@ -258,7 +258,7 @@ export function WeatherBar() {
                   }}>
                     {p.name}
                   </span>
-                  <span style={{ fontSize: 12, lineHeight: 1 }}>
+                  <span style={{ fontSize: 11, lineHeight: 1 }}>
                     {weatherIcon(p.short)}
                   </span>
                   <span style={{

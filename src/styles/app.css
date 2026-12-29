@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; }
 }
 .cf-wordmark {
   font-family: var(--serif);
-  font-size: 41.5px;
+  font-size: 35.5px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 72, "wght" 600;
   font-weight: 600;
@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; }
 .cf-tagline {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 16px;
+  font-size: 13.5px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 18, "wght" 400;
   color: var(--text-muted);
@@ -86,12 +86,12 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 11px;
   color: var(--text-muted);
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .cf-weather:hover, .cf-live:hover { border-color: var(--text-ghost); }
-.cf-weather-icon { font-size: 13.5px; line-height: 1; }
+.cf-weather-icon { font-size: 11.5px; line-height: 1; }
 .cf-weather-temp { font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .cf-live { font-variant-numeric: tabular-nums; color: var(--text-strong); font-weight: 600; }
 .cf-live-label { font-weight: 400; color: var(--text-muted); }
@@ -126,9 +126,9 @@ button { font: inherit; color: inherit; }
   border-radius: 12px;
   box-shadow: 0 18px 40px -18px rgba(8, 14, 20, 0.45);
   z-index: 60;
-  font-size: 12.5px;
+  font-size: 11px;
 }
-.cf-popover-note { color: var(--text-faint); font-size: 12px; line-height: 1.45; margin-bottom: 10px; }
+.cf-popover-note { color: var(--text-faint); font-size: 11px; line-height: 1.45; margin-bottom: 10px; }
 .cf-popover-row {
   display: flex; justify-content: space-between; gap: 16px;
   padding: 6px 0;
@@ -154,9 +154,9 @@ button { font: inherit; color: inherit; }
   background: var(--surface);
   min-width: 150px;
 }
-.cf-forecast-name { font-size: 12px; color: var(--text-faint); }
-.cf-forecast-temp { font-size: 15.5px; font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
-.cf-forecast-short { font-size: 12px; color: var(--text-muted); }
+.cf-forecast-name { font-size: 11px; color: var(--text-faint); }
+.cf-forecast-temp { font-size: 13px; font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.cf-forecast-short { font-size: 11px; color: var(--text-muted); }
 
 /* ---------- Briefing panel (existing ribbons, restyled) ---------- */
 .cf-panel {
@@ -217,7 +217,7 @@ button { font: inherit; color: inherit; }
   border: 0;
   outline: none;
   background: transparent;
-  font: 400 13.5px var(--sans);
+  font: 400 11.5px var(--sans);
   color: var(--text-strong);
 }
 .cf-search input::placeholder { color: var(--text-faint); }
@@ -242,7 +242,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-muted);
-  font: 500 12.5px var(--sans);
+  font: 500 11px var(--sans);
   cursor: pointer;
   white-space: nowrap;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
@@ -283,7 +283,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font: 500 12.5px var(--sans);
+  font: 500 11px var(--sans);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
@@ -324,13 +324,13 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font: 500 12.5px var(--sans);
+  font: 500 11px var(--sans);
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .cf-tab:hover { background: var(--surface-hover); color: var(--text-strong); }
-.cf-tab-n { font-size: 12px; font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.cf-tab-n { font-size: 11px; font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .cf-tab.is-on { background: var(--text-strong); color: var(--bg); }
 .cf-tab.is-on .cf-tab-n { color: inherit; opacity: 0.62; }
 .cf-tab.is-empty { color: var(--text-ghost); }
@@ -350,7 +350,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: transparent;
   color: var(--text-faint);
-  font: 500 12px var(--sans);
+  font: 500 11px var(--sans);
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
@@ -368,7 +368,7 @@ button { font: inherit; color: inherit; }
 /* ---------- Sports: this week's games, scrolled sideways ---------- */
 .cf-sports { padding: 10px 24px 14px; border-top: 1px solid var(--border); }
 .cf-sports-leagues { display: flex; flex-wrap: wrap; gap: 6px; }
-.cf-game-live { font-size: 12px; font-weight: 600; color: var(--up); }
+.cf-game-live { font-size: 11px; font-weight: 600; color: var(--up); }
 .cf-games {
   display: flex;
   gap: 8px;
@@ -407,7 +407,7 @@ button { font: inherit; color: inherit; }
   border-radius: 10px;
   background: color-mix(in srgb, var(--warn) 10%, transparent);
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: 11px;
 }
 
 /* ---------- Feed ---------- */
@@ -424,24 +424,24 @@ button { font: inherit; color: inherit; }
 .cf-feed-title {
   margin: 0;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 18.5px;
   font-weight: 500;
   font-variation-settings: "opsz" 24, "wght" 500;
   line-height: 1.15;
   color: var(--text-strong);
   letter-spacing: -0.01em;
 }
-.cf-feed-sub { margin: 6px 0 0; font-size: 12px; color: var(--text-faint); }
+.cf-feed-sub { margin: 6px 0 0; font-size: 11px; color: var(--text-faint); }
 .cf-updated {
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 11px;
   color: var(--text-faint);
   cursor: pointer;
   white-space: nowrap;
 }
 .cf-updated:hover:not(:disabled) { color: var(--text-strong); text-decoration: underline; text-underline-offset: 3px; }
-.cf-updated { min-height: 28px; padding: 4px 0; font-size: 12px; font-family: var(--sans); }
+.cf-updated { min-height: 28px; padding: 4px 0; font-size: 11px; font-family: var(--sans); }
 
 .cf-hour {
   display: grid;
@@ -464,10 +464,10 @@ button { font: inherit; color: inherit; }
   background: var(--accent);
   margin-bottom: 16px;
 }
-.cf-hour-day { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 12px; }
+.cf-hour-day { font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 12px; }
 .cf-hour-num {
   font-family: var(--serif);
-  font-size: 61px;
+  font-size: 52px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 72, "wght" 300;
   font-weight: 300;
@@ -477,14 +477,14 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: lining-nums;
 }
 .cf-hour-suffix {
-  font-size: 19px;
+  font-size: 16px;
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
   margin-left: 5px;
   color: var(--text-muted);
 }
-.cf-hour-count { font-size: 12px; color: var(--text-faint); margin-top: 10px; }
+.cf-hour-count { font-size: 11px; color: var(--text-faint); margin-top: 10px; }
 
 .cf-card {
   position: relative;
@@ -497,7 +497,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 6px 12px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   margin-bottom: 9px;
 }
@@ -513,7 +513,7 @@ button { font: inherit; color: inherit; }
 .cf-category { color: var(--text-faint); text-transform: capitalize; }
 .cf-time { margin-left: auto; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cf-badge {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
@@ -522,7 +522,7 @@ button { font: inherit; color: inherit; }
 
 .cf-headline {
   font-family: var(--serif);
-  font-size: 21.5px;
+  font-size: 18.5px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 36, "wght" 500;
   font-weight: 500;
@@ -542,7 +542,7 @@ button { font: inherit; color: inherit; }
 .cf-card:hover .cf-headline-link { text-decoration-color: var(--accent); }
 .cf-dek {
   font-family: var(--serif);
-  font-size: 15.5px;
+  font-size: 13px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 16, "wght" 400;
   line-height: 1.55;
@@ -562,7 +562,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 6px 14px;
   margin-top: 15px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
 }
 .cf-coverage-count { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
@@ -578,7 +578,7 @@ button { font: inherit; color: inherit; }
   background: none;
   padding: 0;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -595,13 +595,13 @@ button { font: inherit; color: inherit; }
   border-top: 1px solid var(--border-subtle);
 }
 .cf-compare li { padding: 11px 0; border-bottom: 1px solid var(--border-subtle); }
-.cf-compare-src { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.cf-compare-src { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .cf-compare-time { margin-left: auto; font-weight: 400; color: var(--text-faint); }
 .cf-compare a {
   display: block;
   margin-top: 3px;
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 13.5px;
   font-variation-settings: "opsz" 16, "wght" 400;
   line-height: 1.35;
   color: var(--text-strong);
@@ -630,7 +630,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: var(--text-strong);
   color: var(--bg);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -645,7 +645,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -663,13 +663,13 @@ button { font: inherit; color: inherit; }
   grid-template-columns: 64px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: baseline;
-  font-size: 12.5px;
+  font-size: 11px;
   padding: 4px 0;
 }
 .cf-arc-date { color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .cf-arc-list a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
 .cf-arc-list a:hover { text-decoration-color: var(--accent); }
-.cf-arc-src { color: var(--text-faint); font-size: 12px; }
+.cf-arc-src { color: var(--text-faint); font-size: 11px; }
 
 /* States */
 .cf-feed-state { padding: 8px 0 40px; max-width: calc(var(--spine) + 40px + var(--read)); }
@@ -683,7 +683,7 @@ button { font: inherit; color: inherit; }
   background-size: 200% 100%;
   animation: cf-shimmer 1.6s linear infinite;
 }
-.cf-state-text { font-size: 13.5px; color: var(--text-faint); margin-top: 18px; margin-left: calc(var(--spine) + 40px); }
+.cf-state-text { font-size: 11.5px; color: var(--text-faint); margin-top: 18px; margin-left: calc(var(--spine) + 40px); }
 .cf-state-error { color: var(--error); }
 .cf-feed-state .cf-btn { margin-left: calc(var(--spine) + 40px); margin-top: 14px; }
 
@@ -697,7 +697,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-strong);
-  font: 500 12.5px var(--sans);
+  font: 500 11px var(--sans);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -711,12 +711,12 @@ button { font: inherit; color: inherit; }
 .cf-caught-up-rule { display: block; width: 28px; height: 2px; background: var(--accent); margin-bottom: 18px; }
 .cf-caught-up-title {
   font-family: var(--serif);
-  font-size: 27px;
+  font-size: 23px;
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--text-strong);
 }
-.cf-caught-up-sub { font-size: 13.5px; color: var(--text-muted); margin-top: 8px; max-width: 46ch; line-height: 1.5; }
+.cf-caught-up-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; max-width: 46ch; line-height: 1.5; }
 .cf-caught-up-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 20px; }
 .cf-caught-up-actions .cf-btn { display: inline-flex; align-items: center; gap: 8px; }
 #digest { scroll-margin-top: 24px; }
@@ -733,7 +733,7 @@ button { font: inherit; color: inherit; }
 }
 .cf-footer-wordmark {
   font-family: var(--serif);
-  font-size: 23.5px;
+  font-size: 20px;
   /* Pin optical size and weight together: Safari otherwise picks a thinner display cut. */
   font-variation-settings: "opsz" 72, "wght" 600;
   font-weight: 600;
@@ -742,13 +742,13 @@ button { font: inherit; color: inherit; }
 }
 .cf-footer-lede {
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 14.5px;
   line-height: 1.45;
   color: var(--text);
   margin-top: 10px;
   max-width: 40ch;
 }
-.cf-footer-small { font-size: 12.5px; color: var(--text-faint); margin-top: 14px; line-height: 1.5; }
+.cf-footer-small { font-size: 11px; color: var(--text-faint); margin-top: 14px; line-height: 1.5; }
 .cf-footer-small a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
 .cf-footer-base {
   border-top: 1px solid var(--border-subtle);
@@ -756,13 +756,13 @@ button { font: inherit; color: inherit; }
   padding-bottom: 44px;
   align-items: center;
 }
-.cf-footer-sources { font-size: 12px; line-height: 1.6; color: var(--text-faint); }
+.cf-footer-sources { font-size: 11px; line-height: 1.6; color: var(--text-faint); }
 .cf-footer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.cf-share-note { font-size: 12px; color: var(--accent); min-width: 80px; }
+.cf-share-note { font-size: 11px; color: var(--accent); min-width: 80px; }
 
 /* Digest signup */
-.cf-digest-title { font-size: 13.5px; font-weight: 600; color: var(--text-strong); }
-.cf-digest-text { font-size: 13px; line-height: 1.55; color: var(--text-muted); margin-top: 6px; max-width: 46ch; }
+.cf-digest-title { font-size: 11.5px; font-weight: 600; color: var(--text-strong); }
+.cf-digest-text { font-size: 11px; line-height: 1.55; color: var(--text-muted); margin-top: 6px; max-width: 46ch; }
 .cf-digest-form {
   display: flex;
   margin-top: 14px;
@@ -779,7 +779,7 @@ button { font: inherit; color: inherit; }
   flex: 1; min-width: 0;
   border: 0; outline: none; background: transparent;
   padding: 0 14px;
-  font: 400 13.5px var(--sans);
+  font: 400 11.5px var(--sans);
   color: var(--text-strong);
 }
 .cf-digest-form input::placeholder { color: var(--text-faint); }
@@ -789,14 +789,14 @@ button { font: inherit; color: inherit; }
   padding: 0 18px;
   background: var(--accent);
   color: var(--bg);
-  font: 600 12.5px var(--sans);
+  font: 600 11px var(--sans);
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
 .cf-digest-form button:hover:not(:disabled) { opacity: 0.9; }
 .cf-digest-form button:disabled { opacity: 0.6; cursor: default; }
-.cf-digest-done { margin-top: 14px; font-size: 13px; color: var(--accent); font-weight: 500; }
-.cf-digest-error { margin-top: 8px; font-size: 12.5px; color: var(--error); }
+.cf-digest-done { margin-top: 14px; font-size: 11px; color: var(--accent); font-weight: 500; }
+.cf-digest-error { margin-top: 8px; font-size: 11px; color: var(--error); }
 
 /* Pull to refresh */
 .cf-pull { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: center; z-index: 100; pointer-events: none; }
@@ -806,7 +806,7 @@ button { font: inherit; color: inherit; }
   border: 2px solid var(--text-faint);
   background: var(--surface);
   color: var(--text-faint);
-  font-size: 12.5px;
+  font-size: 11px;
 }
 .cf-pull-dot.is-ready { border-color: var(--accent); color: var(--accent); }
 
@@ -827,8 +827,8 @@ button { font: inherit; color: inherit; }
   }
   .cf-hour-sticky::before { display: none; }
   .cf-hour-day { order: 2; margin: 0; }
-  .cf-hour-num { font-size: 39.5px; order: 1; }
-  .cf-hour-suffix { font-size: 15.5px; }
+  .cf-hour-num { font-size: 33.5px; order: 1; }
+  .cf-hour-suffix { font-size: 13px; }
   .cf-hour-count { order: 3; margin: 0 0 0 auto; }
   .cf-skeleton, .cf-state-text, .cf-feed-state .cf-btn { margin-left: 0; }
   .cf-more, .cf-caught-up { padding-left: 0; }
@@ -838,8 +838,8 @@ button { font: inherit; color: inherit; }
   .cf-app { --gutter: 16px; }
   .cf-masthead { padding-top: 26px; padding-bottom: 18px; }
   .cf-masthead-inner { align-items: flex-start; }
-  .cf-wordmark { font-size: 32.5px; }
-  .cf-tagline { font-size: 14.5px; margin-top: 8px; }
+  .cf-wordmark { font-size: 27.5px; }
+  .cf-tagline { font-size: 12.5px; margin-top: 8px; }
   .cf-utilities { width: 100%; gap: 8px; }
   .cf-iconbar { margin-left: auto; }
   .cf-weather-city { display: none; }
@@ -856,12 +856,12 @@ button { font: inherit; color: inherit; }
     border: 0;
     background: none;
     color: var(--text-strong);
-    font: 600 12.5px var(--sans);
+    font: 600 11px var(--sans);
     text-align: left;
     cursor: pointer;
   }
   .cf-panel-toggle-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cf-panel-toggle-note { margin-left: auto; flex: 0 0 auto; font-weight: 500; font-size: 12px; color: var(--accent); white-space: nowrap; }
+  .cf-panel-toggle-note { margin-left: auto; flex: 0 0 auto; font-weight: 500; font-size: 11px; color: var(--accent); white-space: nowrap; }
   .cf-panel.is-open .cf-panel-toggle { border-bottom: 1px solid var(--border); }
   .cf-today-place { display: inline; color: var(--text-muted); }
   /* Today keeps its own line above the fold-away panel. */
@@ -876,8 +876,8 @@ button { font: inherit; color: inherit; }
   .cf-utilities { position: relative; }
   .cf-live-wrap { position: static; }
   .cf-popover.cf-popover-live { left: 0; right: auto; }
-  .cf-popover { min-width: 0; width: min(232px, calc(100vw - 2 * var(--gutter))); padding: 12px 14px; font-size: 12px; }
-  .cf-popover-note { font-size: 12px; }
+  .cf-popover { min-width: 0; width: min(232px, calc(100vw - 2 * var(--gutter))); padding: 12px 14px; font-size: 11px; }
+  .cf-popover-note { font-size: 11px; }
   .cf-toolbar { margin-top: 14px; transition: transform 0.28s ease; }
   .cf-toolbar.is-tucked { transform: translateY(-100%); }
   .cf-toolbar-inner { padding: 10px var(--gutter) 8px; gap: 8px; flex-wrap: nowrap; }
@@ -887,16 +887,16 @@ button { font: inherit; color: inherit; }
   .cf-rail { padding-bottom: 10px; }
   .cf-rail-presets { display: inline-flex; }
   .cf-tab { height: 36px; padding: 0 12px; }
-  .cf-chip { height: 36px; font-size: 12px; padding: 0 12px 0 9px; gap: 8px; flex: 0 0 auto; }
+  .cf-chip { height: 36px; font-size: 11px; padding: 0 12px 0 9px; gap: 8px; flex: 0 0 auto; }
   .cf-switch { width: 22px; height: 14px; }
   .cf-switch::after { width: 10px; height: 10px; }
   .cf-chip.is-on .cf-switch::after { transform: translateX(8px); }
   .cf-segmented { height: 40px; }
-  .cf-segmented button { min-width: 40px; font-size: 12px; }
+  .cf-segmented button { min-width: 40px; font-size: 11px; }
   .cf-feed-head { padding-top: 24px; }
-  .cf-feed-title { font-size: 17px; }
-  .cf-headline { font-size: 19px; }
-  .cf-dek { font-size: 14.5px; }
+  .cf-feed-title { font-size: 14.5px; }
+  .cf-headline { font-size: 16px; }
+  .cf-dek { font-size: 12.5px; }
   .cf-card { padding: 20px 0 22px; }
   .cf-footer-inner { grid-template-columns: minmax(0, 1fr); padding-top: 34px; padding-bottom: 34px; }
   .cf-panel .ribbon-label { padding-left: 14px !important; padding-right: 10px !important; }
@@ -917,7 +917,7 @@ button { font: inherit; color: inherit; }
 @media (max-width: 360px) {
   .cf-toolbar-inner { gap: 6px; }
   .cf-search { padding: 0 6px 0 12px; gap: 6px; }
-  .cf-segmented button { min-width: 34px; font-size: 12px; }
+  .cf-segmented button { min-width: 34px; font-size: 11px; }
 }
 
 /* Short phones (iPhone SE class, under ~620px tall): tighten vertical rhythm so the
@@ -929,7 +929,7 @@ button { font: inherit; color: inherit; }
   .cf-toolbar { margin-top: 10px; }
   .cf-feed-head { padding-top: 12px; padding-bottom: 6px; }
   .cf-hour-sticky { padding-top: 14px; padding-bottom: 6px; }
-  .cf-hour-num { font-size: 34px; }
+  .cf-hour-num { font-size: 29px; }
   .cf-card { padding-top: 12px; }
 }
 
@@ -946,14 +946,14 @@ button { font: inherit; color: inherit; }
 .cf-top-mark { padding: 20px 0; }
 .cf-top-title {
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 18.5px;
   font-weight: 500;
   font-variation-settings: "opsz" 24, "wght" 500;
   line-height: 1.15;
   color: var(--text-strong);
   margin: 0;
 }
-.cf-top-sub { font-size: 12px; line-height: 1.5; color: var(--text-faint); margin: 8px 0 6px; }
+.cf-top-sub { font-size: 11px; line-height: 1.5; color: var(--text-faint); margin: 8px 0 6px; }
 .cf-top-toggle { color: var(--text-muted); }
 .cf-top.is-hidden { padding-bottom: 0; border-bottom: 0; }
 .cf-top-items .cf-card:first-child { border-top: 0; }
@@ -980,7 +980,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font: 500 12px var(--sans);
+  font: 500 11px var(--sans);
   cursor: pointer;
 }
 .cf-coverage-btn:hover, .cf-coverage-btn[aria-expanded="true"] { background: var(--accent-soft); color: var(--text-strong); }
@@ -1011,17 +1011,17 @@ button { font: inherit; color: inherit; }
   transition: border-color 0.15s ease;
 }
 .cf-discover-item:hover { border-color: var(--accent-line); }
-.cf-discover-label { font-size: 12px; font-weight: 600; color: var(--accent); }
+.cf-discover-label { font-size: 11px; font-weight: 600; color: var(--accent); }
 .cf-discover-title {
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 14.5px;
   font-variation-settings: "opsz" 18, "wght" 500;
   line-height: 1.3;
   color: var(--text-strong);
 }
 .cf-discover-text {
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 12px;
   font-variation-settings: "opsz" 16, "wght" 400;
   line-height: 1.45;
   display: -webkit-box;
@@ -1043,10 +1043,10 @@ button { font: inherit; color: inherit; }
   border-radius: 10px;
 }
 .cf-wander-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cf-wander-line { margin: 0; font-family: var(--serif); font-size: 15px; font-variation-settings: "opsz" 16, "wght" 400; line-height: 1.4; color: var(--text-muted); }
+.cf-wander-line { margin: 0; font-family: var(--serif); font-size: 13px; font-variation-settings: "opsz" 16, "wght" 400; line-height: 1.4; color: var(--text-muted); }
 .cf-wander-line a { color: var(--text-strong); font-variation-settings: "opsz" 16, "wght" 500; }
 .cf-wander-go { white-space: nowrap; }
-.cf-wander-suggest { grid-column: 1 / -1; font-size: 12px; color: var(--text-faint); }
+.cf-wander-suggest { grid-column: 1 / -1; font-size: 11px; color: var(--text-faint); }
 .cf-suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cf-suggest input {
   flex: 1 1 200px;
@@ -1057,7 +1057,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-strong);
-  font: 400 12.5px var(--sans);
+  font: 400 11px var(--sans);
 }
 .cf-suggest input:focus { outline: none; border-color: var(--accent-line); }
 .cf-suggest-error { flex-basis: 100%; color: var(--down); }

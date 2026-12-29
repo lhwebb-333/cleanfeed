@@ -29,10 +29,10 @@ export class ErrorBoundary extends Component {
           padding: 24,
           textAlign: "center",
         }}>
-          <h1 style={{ fontFamily: "monospace", fontSize: 12.5, letterSpacing: "0.2em", marginBottom: 8 }}>
+          <h1 style={{ fontFamily: "monospace", fontSize: 11, letterSpacing: "0.2em", marginBottom: 8 }}>
             CLEAN FEED
           </h1>
-          <p style={{ fontSize: 12.5, color: "#888", marginBottom: 20 }}>
+          <p style={{ fontSize: 11, color: "#888", marginBottom: 20 }}>
             Something went wrong loading the feed.
           </p>
           <button

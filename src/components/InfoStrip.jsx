@@ -132,7 +132,7 @@ export function InfoStrip() {
         gap: 12,
         padding: `5px ${theme.spacing.lg}px`,
       }}>
-        <span style={{ fontSize: 12, lineHeight: 1, flexShrink: 0 }}>
+        <span style={{ fontSize: 11, lineHeight: 1, flexShrink: 0 }}>
           {weatherIcon(current.short)}
         </span>
         <span
