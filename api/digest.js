@@ -273,7 +273,7 @@ export async function buildDigest({ at } = {}) {
 
   // Yesterday's biggest story in each topic, one line each
   if (byTopic.length) {
-    rows += sectionHead("Yesterday, topic by topic", `The biggest story in each topic on ${esc(yesterdayLabel)}.`);
+    rows += sectionHead("Yesterday's biggest story in each topic", esc(yesterdayLabel));
     rows += `<tr><td style="padding-top:8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${byTopic.map((t, i) => topicRow(t.label, t.a, i === 0)).join("")}</table></td></tr>`;
   }
 
@@ -305,7 +305,7 @@ export async function buildDigest({ at } = {}) {
       <a href="%%UNSUB_URL%%" class="cf-muted" style="color:${C.muted};">Unsubscribe</a>
     </p>
     <p class="cf-faint" style="margin:14px 0 0;font-family:${SERIF};font-size:13px;font-style:italic;line-height:1.5;color:${C.faint};">
-      This email has no tracking pixels and no click tracking. We don't know if you opened it. That's the point.
+      This email has no tracking pixels and no click tracking.
     </p>
   </td></tr>`;
 
