@@ -106,13 +106,7 @@ export function Header({ refreshing, onRefresh, mode, onToggleTheme, onAbout, on
               title={weather.current.short || "Weather"}
             >
               <span className="cf-weather-icon" aria-hidden="true">{wxIcon(weather.current.short)}</span>
-              <span
-                className="cf-weather-temp"
-                onClick={(e) => { e.stopPropagation(); toggleUnit(); }}
-                title="Switch between °F and °C"
-              >
-                {displayTemp(weather.current.temp)}
-              </span>
+              <span className="cf-weather-temp">{displayTemp(weather.current.temp)}</span>
               <span className="cf-weather-city">{formatPlace(weather.location)}</span>
             </button>
           )}
@@ -147,6 +141,9 @@ export function Header({ refreshing, onRefresh, mode, onToggleTheme, onAbout, on
               <span className="cf-forecast-short">{p.short}</span>
             </div>
           ))}
+          <button className="cf-forecast-unit" onClick={toggleUnit} aria-label={`Show temperatures in ${unit === "F" ? "Celsius" : "Fahrenheit"}`}>
+            {unit === "F" ? "°C" : "°F"}
+          </button>
         </div>
       )}
     </header>

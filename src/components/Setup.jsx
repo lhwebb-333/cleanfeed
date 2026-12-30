@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { currentSetup, setupLink, describeSetup, hasSettings, readSetupFromUrl, clearSetupFromUrl, applySetup } from "../utils/setup";
 import { shareOrCopy } from "../utils/share";
+import { useEscape } from "../hooks/useEscape";
 
 function Dialog({ title, children, onClose }) {
+  useEscape(onClose);
   return (
     <div className="cf-modal-back" onClick={onClose}>
       <div className="cf-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>

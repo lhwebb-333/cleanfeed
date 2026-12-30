@@ -1,8 +1,10 @@
 import { useTheme } from "../hooks/useTheme";
 import { DigestSignup } from "./DigestSignup";
+import { useEscape } from "../hooks/useEscape";
 
 export function About({ open, onClose }) {
   const { theme } = useTheme();
+  useEscape(onClose, open);
 
   if (!open) return null;
 
@@ -21,6 +23,9 @@ export function About({ open, onClose }) {
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="About Clean Feed"
         onClick={(e) => e.stopPropagation()}
         style={{
           background: theme.colors.surface,
@@ -47,6 +52,7 @@ export function About({ open, onClose }) {
           </h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             style={{
               background: "none",
               border: "none",
@@ -337,8 +343,10 @@ export function About({ open, onClose }) {
             }}
           >
             Clean Feed has no ranking algorithm — no system that decides which stories
-            you should see first or which deserve more attention. Every article appears
-            in the order it was published. But we do apply three mechanical filters,
+            you should see first or which deserve more attention. Every story appears
+            in the order it was published. The one exception is Today's biggest stories
+            at the top of the front page: the five stories the most outlets covered in
+            the last 24 hours, a plain count. We also apply a few mechanical filters,
             and you should know exactly what they are:
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -349,15 +357,15 @@ export function About({ open, onClose }) {
               },
               {
                 label: "Duplicate removal",
-                detail: "When the same story is reported by multiple sources, we group them and show the earliest version with links to all others. This prevents the same headline from appearing four times. You can click \"Compare All\" to read every version.",
+                detail: "When the same story is reported by multiple sources, we group them and show the earliest version with links to all others. This prevents the same headline from appearing four times. Tap \"Compare headlines\" to see how each outlet worded it.",
               },
               {
                 label: "Category sorting",
                 detail: "Each article is tagged (World, Sports, Tech, etc.) using keyword matching so you can filter by topic. This is imperfect — a story about an oil company might land in the wrong bucket. We're improving it constantly, but we'd rather be transparent about the limitation than pretend it doesn't exist.",
               },
               {
-                label: "Daily digest curation",
-                detail: "The email digest is assembled by software, not a person. Overnight and Top Stories rank by source count — if 5 independent outlets cover the same event, it ranks higher than a story covered by 2. Worth Reading picks one article per category (tech, science, health, financial) by selecting whichever has the longest description from its source, since more context usually means more substance. No editor chooses what goes in. The algorithm is: count the sources, sort by that number, done.",
+                label: "Morning edition",
+                detail: "The morning edition and the 7 am email are put together by software, not a person. Today's biggest stories are the five the most outlets covered. Across the beats is the biggest story in each topic from yesterday, skipping anything already in the top five. No editor chooses what goes in: count the outlets, sort by that number, done.",
               },
             ].map((item) => (
               <div key={item.label}>
@@ -393,8 +401,8 @@ export function About({ open, onClose }) {
             }}
           >
             That's it. No engagement optimization. No personalization. No boosting.
-            No suppression. The order is always chronological. What you see is what
-            everyone sees.
+            No suppression. Apart from that one count, the order is always newest first.
+            What you see is what everyone sees.
           </p>
         </div>
 
@@ -422,7 +430,7 @@ export function About({ open, onClose }) {
               { label: "No accounts", detail: "No sign-up, no login, no profile. You are anonymous." },
               { label: "No tracking", detail: "We do not track you across the web. No advertising pixels, no fingerprinting, no analytics cookies." },
               { label: "No data sold", detail: "We have no data to sell. We don't collect personal information." },
-              { label: "Location (weather)", detail: "If you allow location access, your coordinates are sent to the National Weather Service API to fetch your local forecast. Your location is stored only in your browser's local storage — never on our servers, never shared with third parties. You can deny the prompt and weather simply won't appear." },
+              { label: "Location (weather)", detail: "If you allow location access, your coordinates go to our weather lookup, which asks the National Weather Service (or Open-Meteo outside the US) for your forecast. If you don't, it uses the approximate city our host works out from your connection. Nothing is saved on our servers; your location stays in your browser's local storage." },
               { label: "Local storage only", detail: "Your preferences (theme, filters, muted keywords, selected state, weather location, F/C preference) are saved in your browser's local storage. This data never leaves your device." },
               { label: "Analytics", detail: "We count visits once a day per browser. Your browser keeps only the date of your last visit, and tells us one word: new, back within a week, or back after longer. No cookies, no identifiers, no third-party services. We know how many people visit and how many come back, not who they are." },
             ].map((item) => (

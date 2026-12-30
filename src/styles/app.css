@@ -157,6 +157,21 @@ button { font: inherit; color: inherit; }
 .cf-forecast-name { font-size: 11px; color: var(--text-faint); }
 .cf-forecast-temp { font-size: 13px; font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .cf-forecast-short { font-size: 11px; color: var(--text-muted); }
+/* °F / °C switch, at the end of the forecast row */
+.cf-forecast-unit {
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.cf-forecast-unit:hover { color: var(--text-strong); border-color: var(--accent-line); }
 
 /* ---------- Briefing panel (existing ribbons, restyled) ---------- */
 .cf-panel {
