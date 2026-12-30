@@ -152,7 +152,7 @@ const CATEGORY_KEYWORDS = {
     "blue jackets", "sabres",
     "islanders", "kraken",
     // Premier League teams
-    "tottenham", "arsenal", "chelsea", "liverpool", "manchester united",
+    "tottenham", "arsenal fc", "arteta", "gunners", "chelsea", "liverpool", "manchester united",
     "man city", "manchester city", "aston villa", "newcastle united",
     "west ham", "everton", "wolves", "wolverhampton", "crystal palace",
     "nottingham forest", "bournemouth", "fulham", "leicester",
@@ -706,6 +706,8 @@ const SECTION_RULES = [
   ["csmonitor.com/The-Culture/", "entertainment"],
   ["arstechnica.com/science/", "science"],
   ["phys.org/", "science"],
+  // News sections: the story is news, whatever a keyword feed it turned up in says.
+  ["pbs.org/newshour/world/", "world"],
 ];
 
 function sectionCategory(link = "") {
@@ -804,7 +806,7 @@ function isUSStory(a) {
 const HARD_NEWS_RE = /(^|[^a-z])(kills?|killed|death toll|crowd crush|stampede|massacre|gunmen|hostages?)(?![a-z])|(^|[^a-z0-9])\d+ (die|dead)(?![a-z])/i;
 // Words that are hard news in an entertainment or business story but everyday sports talk
 // ("shooting guard", "second-period explosion").
-const HARD_NEWS_NOT_SPORTS_RE = /(^|[^a-z])(shooting|stabbing|wounded|explosion|crush)(?![a-z])/i;
+const HARD_NEWS_NOT_SPORTS_RE = /(^|[^a-z])(shooting|stabbing|wounded|explosion|crush|bomb threat|evacuat(e|ed|es|ion|ions))(?![a-z])/i;
 export const isHardNews = (topic, title = "") => HARD_NEWS_RE.test(title) || (topic !== "sports" && HARD_NEWS_NOT_SPORTS_RE.test(title));
 const SOFT_TOPICS = new Set(["entertainment", "sports", "financial"]);
 
@@ -813,14 +815,33 @@ const SOFT_TOPICS = new Set(["entertainment", "sports", "financial"]);
 // 2. Stories still under "world" get the keyword check again with their recap text.
 // 3. Deaths and disasters filed under entertainment, sports or money move to the news.
 // 4. Domestic stories under "world" move to U.S.
+// The first section any outlet in the group filed the story under (the lead's link first).
+function groupSection(a) {
+  for (const link of [a.link, ...(a.sourceLinks || []).map((sl) => sl.link)]) {
+    const cat = sectionCategory(link);
+    if (cat) return cat;
+  }
+  return null;
+}
+
 export function reclassifyWorld(articles) {
   let moved = 0;
   for (const a of articles) {
     const before = a.category;
-    const section = sectionCategory(a.link);
+    const section = groupSection(a);
     let next = section || a.category;
-    if (!section && next === "world" && a.description) next = classifyArticle(a.title, a.description, "world");
-    if (SOFT_TOPICS.has(next) && section !== next && isHardNews(next, a.title)) next = "world";
+    if (!section) {
+      if (next === "world" && a.description) next = classifyArticle(a.title, a.description, "world");
+      // A topic that came from the feed it was found in, with keywords that point to news
+      // instead ("Judge says paid access to Trump's posts unconstitutional" in Tech).
+      else if (!["world", "us", "financial"].includes(next) && !SPECIALIST_SOURCES.has(a.source)) {
+        const s = topicScores(a.title, a.description || "");
+        if (s.world > (s[next] || 0)) next = "world";
+      }
+    }
+    // Hard news leaves a soft topic. A sports or entertainment section is trusted (obituaries,
+    // game recaps); a business section isn't (a bomb threat on a plane is filed under Business).
+    if (SOFT_TOPICS.has(next) && (section !== next || next === "financial") && isHardNews(next, a.title)) next = "world";
     if (next === "world" && isUSStory(a)) next = "us";
     if (next !== before) { a.category = next; moved++; }
   }
