@@ -4,6 +4,7 @@
 // when it serves it. The share page only renders a payload whose signature checks out,
 // so nobody can mint a "Clean Feed" page with a made-up headline. No storage needed.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getSourceColor } from "../../src/utils/sources.js";
 
 const SITE = "https://thecleanfeed.app";
 // Signing key. The built-in fallback is for local previews only: on Vercel, with no key
@@ -81,19 +82,22 @@ async function countShareVisit(fromEmbed = false) {
 
 // ---- Per-story preview image (1200x630), drawn in Clean Feed's own type ----
 // Fonts come from Google Fonts as TrueType, subset to just the characters drawn.
-async function loadFont(family, weight, text) {
-  const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family}:wght@${weight}&text=${encodeURIComponent(text)}`)).text();
+// axes like "wght@500" or "opsz,wght@72,600" (pins Newsreader's optical size the way the site does).
+async function loadFont(family, axes, text) {
+  const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family}:${axes}&text=${encodeURIComponent(text)}`)).text();
   const url = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
-  if (!url) throw new Error(`No TrueType source for ${family}`);
+  if (!url) throw new Error(`No TrueType source for ${family} ${axes}`);
   return (await fetch(url)).arrayBuffer();
 }
 
 const el = (type, style, ...children) => ({ type, props: { style, children: children.length === 1 ? children[0] : children } });
+// Outlet names are darkened for contrast, as on the site (.cf-source: 82% color, 18% black).
+const labelColor = (hex) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, "0")).join("");
 
 export async function renderShareImage(req, res) {
   const story = decode(req.query.d);
   if (!verified(story, req.query.k)) {
-    res.writeHead(302, { Location: "/og-image-2.png" });
+    res.writeHead(302, { Location: "/og-image-3.png" });
     return res.end();
   }
   const { ImageResponse } = await import("@vercel/og");
@@ -112,7 +116,6 @@ export async function renderShareImage(req, res) {
   const reported = outlets.length > 1
     ? `Reported by ${outlets.slice(0, 3).join(", ")}${outlets.length > 3 ? ` and ${outlets.length - 3} more` : ""}`
     : `From ${story.source}`;
-  const meta = [story.source, day].filter(Boolean).join(" · ");
 
   // Three or more outlets: the card shows how each one headlined it (one line each),
   // which is the part people actually want to show someone.
@@ -120,49 +123,62 @@ export async function renderShareImage(req, res) {
   const compareMode = versions.length >= 3;
   const oneLine = (t) => (t.length > 70 ? t.slice(0, 69).replace(/\s+\S*$/, "") + "…" : t);
   const rows = compareMode ? versions.slice(0, 4).map((v) => ({ source: v.source, title: oneLine(v.title) })) : [];
-  const compareMeta = [`Reported by ${outlets.length} outlets`, day].filter(Boolean).join(" · ");
   const compareFoot = "How each outlet headlined it";
 
-  const serifText = `Clean Feed${title}${recap}${rows.map((r) => r.title).join("")}`;
-  const monoText = `News with nothing else.${meta}${reported}thecleanfeed.app${compareMeta}${compareFoot}${rows.map((r) => r.source).join("")}`;
-  const [serif400, serif500, serif600, mono400, mono600] = await Promise.all([
-    loadFont("Newsreader", 400, serifText), loadFont("Newsreader", 500, serifText), loadFont("Newsreader", 600, serifText),
-    loadFont("JetBrains+Mono", 400, monoText), loadFont("JetBrains+Mono", 600, monoText),
+  const serifText = `${title}${recap}${rows.map((r) => r.title).join("")}`;
+  const monoText = `${story.source}${day}${reported}thecleanfeed.app${outlets.length} outlets${compareFoot}${rows.map((r) => r.source).join("")}`;
+  const [brand, tagline, serif400, serif500, mono400, mono600] = await Promise.all([
+    loadFont("Newsreader", "opsz,wght@72,600", "Clean Feed"),
+    loadFont("Newsreader", "ital,opsz,wght@1,18,400", "News with nothing else."),
+    loadFont("Newsreader", "wght@400", serifText), loadFont("Newsreader", "wght@500", serifText),
+    loadFont("JetBrains+Mono", "wght@400", monoText), loadFont("JetBrains+Mono", "wght@600", monoText),
   ]);
 
-  const ink = "#17222D", muted = "#56616B", faint = "#7A848D", accent = "#1E6F66";
+  // The site's pieces: masthead, the teal rule over the front page, outlet labels in their
+  // colors, and the overlapping outlet dots next to "N outlets".
+  const ink = "#17222D", muted = "#56616B", faint = "#7A848D", accent = "#1E6F66", bg = "#F1F2EE";
   const brandRow = el("div", { display: "flex", justifyContent: "space-between", alignItems: "baseline" },
-    el("div", { fontFamily: "Serif", fontWeight: 600, fontSize: 40, letterSpacing: "-0.01em" }, "Clean Feed"),
-    el("div", { fontSize: 20, color: faint }, "News with nothing else."));
-  const compareTree = compareMode && el("div", { display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "56px 72px 52px", background: "#F1F2EE", fontFamily: "Mono", color: ink },
-    brandRow,
-    el("div", { display: "flex", width: 44, height: 3, background: accent, marginTop: 32 }),
-    el("div", { display: "flex", marginTop: 18, fontSize: 22, color: muted, fontWeight: 600 }, compareMeta),
-    ...rows.map((r, i) => el("div", { display: "flex", flexDirection: "column", marginTop: i === 0 ? 22 : 16 },
-      el("div", { display: "flex", fontSize: 19, color: accent, fontWeight: 600 }, r.source),
-      el("div", { display: "flex", marginTop: 3, fontFamily: "Serif", fontWeight: 500, fontSize: 31, lineHeight: 1.15, letterSpacing: "-0.005em", maxWidth: 1056, whiteSpace: "nowrap", overflow: "hidden" }, r.title))),
-    el("div", { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "auto", fontSize: 22 },
-      el("div", { color: accent, fontWeight: 600 }, compareFoot),
-      el("div", { color: ink }, "thecleanfeed.app")));
+    el("div", { display: "flex", fontFamily: "Brand", fontWeight: 600, fontSize: 44, letterSpacing: "-0.028em", color: ink }, "Clean Feed"),
+    el("div", { display: "flex", fontFamily: "Tagline", fontStyle: "italic", fontSize: 25, color: muted }, "News with nothing else."));
+  const rule = (marginTop) => el("div", { display: "flex", width: "100%", height: 3, background: accent, marginTop });
+  const sourceLabel = (name, size) => {
+    const color = getSourceColor(name), dot = Math.round(size * 0.42);
+    return el("div", { display: "flex", alignItems: "center", fontSize: size, fontWeight: 600, color: labelColor(color) },
+      el("div", { display: "flex", width: dot, height: dot, borderRadius: dot, background: color, marginRight: Math.round(size * 0.42) }), name);
+  };
+  const dateLabel = (size) => el("div", { display: "flex", marginLeft: 18, fontSize: size, color: faint }, day);
+  const footer = (text) => el("div", { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "auto", fontSize: 22 },
+    el("div", { display: "flex", color: accent, fontWeight: 600 }, text),
+    el("div", { display: "flex", color: ink }, "thecleanfeed.app"));
 
-  const tree = compareTree || el("div", { display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "60px 72px 56px", background: "#F1F2EE", fontFamily: "Mono", color: ink },
-    el("div", { display: "flex", justifyContent: "space-between", alignItems: "baseline" },
-      el("div", { fontFamily: "Serif", fontWeight: 600, fontSize: 40, letterSpacing: "-0.01em" }, "Clean Feed"),
-      el("div", { fontSize: 20, color: faint }, "News with nothing else.")),
-    el("div", { display: "flex", width: 44, height: 3, background: accent, marginTop: 54 }),
-    el("div", { display: "flex", marginTop: 22, fontSize: 24, color: muted, fontWeight: 600 }, meta),
+  const compareTree = compareMode && el("div", { display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "54px 72px 52px", background: bg, fontFamily: "Mono", color: ink },
+    brandRow,
+    rule(28),
+    el("div", { display: "flex", alignItems: "center", marginTop: 22, fontSize: 22 },
+      el("div", { display: "flex", marginRight: 12 }, ...outlets.slice(0, 5).map((src, i) =>
+        el("div", { display: "flex", width: 20, height: 20, borderRadius: 20, background: getSourceColor(src), border: `3px solid ${bg}`, marginLeft: i ? -7 : -3 }))),
+      el("div", { display: "flex", color: accent, fontWeight: 600 }, `${outlets.length} outlets`),
+      ...(day ? [dateLabel(22)] : [])),
+    ...rows.map((r, i) => el("div", { display: "flex", flexDirection: "column", marginTop: i === 0 ? 20 : 15 },
+      sourceLabel(r.source, 19),
+      el("div", { display: "flex", marginTop: 4, fontFamily: "Serif", fontWeight: 500, fontSize: 31, lineHeight: 1.15, letterSpacing: "-0.005em", maxWidth: 1056, whiteSpace: "nowrap", overflow: "hidden" }, r.title))),
+    footer(compareFoot));
+
+  const tree = compareTree || el("div", { display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: "58px 72px 56px", background: bg, fontFamily: "Mono", color: ink },
+    brandRow,
+    rule(40),
+    el("div", { display: "flex", alignItems: "center", marginTop: 30 }, sourceLabel(story.source, 24), ...(day ? [dateLabel(24)] : [])),
     el("div", { display: "flex", marginTop: 14, fontFamily: "Serif", fontWeight: 500, fontSize: size, lineHeight: 1.14, letterSpacing: "-0.01em", maxWidth: 1040 }, title),
     ...(recap ? [el("div", { display: "flex", marginTop: 18, fontFamily: "Serif", fontWeight: 400, fontSize: 27, lineHeight: 1.38, color: muted, maxWidth: 1000 }, recap)] : []),
-    el("div", { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "auto", fontSize: 22 },
-      el("div", { color: accent, fontWeight: 600 }, reported),
-      el("div", { color: ink }, "thecleanfeed.app")));
+    footer(reported));
 
   const img = new ImageResponse(tree, {
     width: 1200, height: 630,
     fonts: [
+      { name: "Brand", data: brand, weight: 600, style: "normal" },
+      { name: "Tagline", data: tagline, weight: 400, style: "italic" },
       { name: "Serif", data: serif400, weight: 400, style: "normal" },
       { name: "Serif", data: serif500, weight: 500, style: "normal" },
-      { name: "Serif", data: serif600, weight: 600, style: "normal" },
       { name: "Mono", data: mono400, weight: 400, style: "normal" },
       { name: "Mono", data: mono600, weight: 600, style: "normal" },
     ],

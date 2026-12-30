@@ -110,7 +110,7 @@ export async function getPuzzle() {
     // Today's biggest stories (the site's rule: the 5 most-covered in 24 hours) are skipped
     // when possible, since their "Compare headlines" sits right on the front page.
     const outlets = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
-    const topLinks = new Set(all.filter((a) => new Date(a.pubDate).getTime() >= Date.now() - 86400e3 && outlets(a) >= 3)
+    const topLinks = new Set(all.filter((a) => new Date(a.pubDate).getTime() >= Date.now() - 86400e3 && outlets(a) >= 2)
       .sort((a, b) => outlets(b) - outlets(a) || new Date(b.pubDate) - new Date(a.pubDate)).slice(0, 5)
       .flatMap((a) => (a.sourceLinks || []).map((sl) => sl.link)));
     const notTop = (c) => !c.links.some((l) => topLinks.has(l));

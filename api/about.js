@@ -46,7 +46,7 @@ export default function handler(req, res) {
   <meta property="og:title" content="About Clean Feed — News without tracking, algorithms, or ads">
   <meta property="og:description" content="A free, privacy-focused news reader. No tracking, no algorithm, no account. Wire services in chronological order.">
   <meta property="og:url" content="https://thecleanfeed.app/about">
-  <meta property="og:image" content="https://thecleanfeed.app/og-image-2.png">
+  <meta property="og:image" content="https://thecleanfeed.app/og-image-3.png">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {

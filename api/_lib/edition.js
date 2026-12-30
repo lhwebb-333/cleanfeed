@@ -143,13 +143,19 @@ function marketsRow(m) {
 }
 
 // Same rule as the site's pinned section: the stories the most outlets covered in 24 hours.
+// Always 5, the same rule as the site: most outlets in the last 24 hours (newest breaks
+// ties), then 48 hours, then the newest stories with a summary.
 function pickTop(articles, now) {
-  const cutoff = now - 24 * 3600e3;
-  const ranked = articles
-    .filter((a) => new Date(a.pubDate).getTime() >= cutoff && outletCount(a) >= 2)
-    .sort((a, b) => outletCount(b) - outletCount(a) || new Date(b.pubDate) - new Date(a.pubDate));
-  const three = ranked.filter((a) => outletCount(a) >= 3);
-  return (three.length >= 3 ? three : ranked).slice(0, 5);
+  const within = (a, hours) => now - new Date(a.pubDate).getTime() < hours * 3600e3;
+  const newest = (a, b) => new Date(b.pubDate) - new Date(a.pubDate);
+  const byCoverage = (a, b) => outletCount(b) - outletCount(a) || newest(a, b);
+  const pool = articles.filter((a) => a.type !== "financial-data" && within(a, 48));
+  const picks = [];
+  const fill = (list) => { for (const a of list) if (picks.length < 5 && !picks.includes(a)) picks.push(a); };
+  fill(pool.filter((a) => within(a, 24) && outletCount(a) >= 2).sort(byCoverage));
+  fill(pool.filter((a) => outletCount(a) >= 2).sort(byCoverage));
+  fill(pool.filter((a) => within(a, 24) && a.description).sort(newest));
+  return picks;
 }
 
 // Headline words that carry the story (for telling two headlines about the same event apart).
@@ -519,7 +525,7 @@ export function renderEditionPage(d, { prev = null, next = null } = {}) {
 <link rel="alternate" type="application/rss+xml" title="Clean Feed morning edition" href="${SITE}/edition/rss.xml">
 <meta property="og:title" content="Clean Feed morning edition, ${esc(d.dateLabel)}">
 <meta property="og:description" content="${esc(desc.slice(0, 300))}">
-<meta property="og:image" content="${SITE}/og-image-2.png"><meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/og-image-3.png"><meta property="og:url" content="${url}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="${FONT_LINK}" rel="stylesheet">
 <style>${PAGE_CSS}</style>
 </head><body><div class="wrap">

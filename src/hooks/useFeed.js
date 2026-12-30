@@ -312,27 +312,34 @@ export function useFeed() {
     [visibleAnyTopic, enabledCategories]
   );
 
-  // Today's biggest stories: the 5 stories the most outlets covered in the last 24 hours.
-  // A plain count, the same for everyone; it follows the reader's own sources, mutes and topic.
+  // Today's biggest stories: always 5, the stories the most outlets covered in the last 24
+  // hours (most outlets first, newest breaks ties). A plain count, the same for everyone; it
+  // follows the reader's own sources, mutes and topic. If those leave fewer than 5, it reaches
+  // back to 48 hours, then to the newest stories with a summary.
   const topStories = useMemo(() => {
     if (searchQuery) return [];
     const subSourceSet = new Set(ALL_SUBSOURCE_NAMES);
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const within = (a, hours) => now - new Date(a.pubDate).getTime() < hours * 3600e3;
     const outlets = (a) => new Set((a.sourceLinks || []).map((sl) => sl.source)).size;
-    return combinedArticles
-      .filter((a) => {
-        if (new Date(a.pubDate).getTime() < cutoff) return false;
-        if (outlets(a) < 3) return false;
-        if (subSourceSet.has(a.source) ? disabledSubSources.has(a.source) : !enabledSources.has(a.source)) return false;
-        if (enabledCategories !== null && !enabledCategories.has(a.category)) return false;
-        if (mutedKeywords.length > 0) {
-          const text = `${a.title} ${a.description}`.toLowerCase();
-          if (mutedKeywords.some((kw) => text.includes(kw))) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => outlets(b) - outlets(a) || new Date(b.pubDate) - new Date(a.pubDate))
-      .slice(0, 5);
+    const newest = (a, b) => new Date(b.pubDate) - new Date(a.pubDate);
+    const byCoverage = (a, b) => outlets(b) - outlets(a) || newest(a, b);
+    const pool = combinedArticles.filter((a) => {
+      if (a.type === "financial-data" || !within(a, 48)) return false;
+      if (subSourceSet.has(a.source) ? disabledSubSources.has(a.source) : !enabledSources.has(a.source)) return false;
+      if (enabledCategories !== null && !enabledCategories.has(a.category)) return false;
+      if (mutedKeywords.length > 0) {
+        const text = `${a.title} ${a.description}`.toLowerCase();
+        if (mutedKeywords.some((kw) => text.includes(kw))) return false;
+      }
+      return true;
+    });
+    const picks = [];
+    const fill = (list) => { for (const a of list) if (picks.length < 5 && !picks.includes(a)) picks.push(a); };
+    fill(pool.filter((a) => within(a, 24) && outlets(a) >= 2).sort(byCoverage));
+    fill(pool.filter((a) => outlets(a) >= 2).sort(byCoverage));
+    fill(pool.filter((a) => within(a, 24) && a.description).sort(newest));
+    return picks;
   }, [combinedArticles, enabledSources, disabledSubSources, enabledCategories, mutedKeywords, searchQuery]);
 
   // Across the beats (front page trial): the top story in each topic over the last 24 hours,

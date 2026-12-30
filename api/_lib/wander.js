@@ -236,7 +236,7 @@ export async function renderWanderList(req, res) {
 <link rel="canonical" href="https://thecleanfeed.app/wander">
 <meta property="og:title" content="Wander: ${sites.length} hand-picked corners of the web">
 <meta property="og:description" content="The sites behind Clean Feed's Wander button, all on one page.">
-<meta property="og:image" content="https://thecleanfeed.app/og-image-2.png">
+<meta property="og:image" content="https://thecleanfeed.app/og-image-3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>

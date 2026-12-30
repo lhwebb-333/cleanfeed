@@ -129,7 +129,7 @@ export async function renderClassroom(req, res) {
 <meta name="description" content="A free weekly news-literacy exercise: one story as headlined by several outlets, side by side, with discussion questions. No accounts, no student data, prints on one page.">
 <link rel="canonical" href="${SITE}/classroom${q === "current" ? "" : `/${week}`}">
 <meta property="og:title" content="One story, many headlines: a weekly classroom exercise">
-<meta property="og:image" content="${SITE}/og-image-2.png">
+<meta property="og:image" content="${SITE}/og-image-3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>

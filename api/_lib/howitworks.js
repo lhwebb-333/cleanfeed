@@ -46,7 +46,7 @@ export function renderHowItWorks(req, res) {
 <link rel="canonical" href="${SITE}/how-it-works">
 <meta property="og:title" content="How Clean Feed works">
 <meta property="og:description" content="Who picks the stories, why they're in that order, and what the site knows about you.">
-<meta property="og:image" content="${SITE}/og-image-2.png">
+<meta property="og:image" content="${SITE}/og-image-3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
 <style>
