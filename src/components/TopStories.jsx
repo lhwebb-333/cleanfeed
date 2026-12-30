@@ -21,7 +21,7 @@ export function TopStories({ stories }) {
     <section className={`cf-top${hidden ? " is-hidden" : ""}`} aria-labelledby="cf-top-title">
       <div className="cf-top-mark">
         <h2 id="cf-top-title" className="cf-top-title">Today's biggest stories</h2>
-        <p className="cf-top-sub">The {stories.length} stories the most outlets covered in the last 24 hours.</p>
+        <p className="cf-top-sub">The five most covered stories today.</p>
         <button className="cf-textbtn cf-top-toggle" onClick={toggle} aria-expanded={!hidden}>
           {hidden ? "Show" : "Hide"}
         </button>

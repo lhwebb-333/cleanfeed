@@ -296,7 +296,7 @@ export function renderEmail(d) {
   // Today's biggest stories, between two accent rules
   if (top.length) {
     rows += `<tr><td style="padding-top:18px;">${rule(2, "cf-rule", C.accent)}</td></tr>`;
-    rows += sectionHead("Today's biggest stories", `The ${top.length} stories the most outlets covered in the last 24 hours.`);
+    rows += sectionHead("Today's biggest stories", "The five most covered stories today.");
     rows += `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${top.map((a, i) => card(a, { dekMax: 200, first: i === 0 })).join("")}</table></td></tr>`;
     rows += `<tr><td>${rule(2, "cf-rule", C.accent)}</td></tr>`;
   }
@@ -314,7 +314,7 @@ export function renderEmail(d) {
   if (stop) disc.push(discoverItem("Wander", stop.name, stop.about, stop.url));
   if (disc.length) {
     rows += `<tr><td class="cf-line" style="padding-top:8px;border-top:1px solid ${C.border};"></td></tr>`;
-    rows += sectionHead("Something different", "One long read, Wikipedia's article of the day, and a corner of the web worth a look.");
+    rows += sectionHead("Something different", "For when you've had enough news.");
     rows += `<tr><td style="padding-top:14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${disc.join("")}</table></td></tr>`;
   }
 
@@ -534,9 +534,9 @@ export function renderEditionPage(d, { prev = null, next = null } = {}) {
   <p class="date mono">${esc(d.dateLabel)}, as of ${d.builtAt ? new Date(d.builtAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }).replace(" AM", " am").replace(" PM", " pm") : "7 am"} Eastern</p>
   <nav class="nav mono noprint">${prev ? `<a href="/edition/${prev}">Previous edition</a>` : "<span></span>"}<span><a href="#" onclick="window.print();return false">Print</a></span>${next ? `<a href="/edition/${next}">Next edition</a>` : "<span></span>"}</nav>
   ${pageMarkets(d.markets)}
-  ${d.top.length ? `<div class="rule"></div><h2>Today's biggest stories</h2><p class="sub mono">The ${d.top.length} stories the most outlets covered in the 24 hours before this edition.</p>${top}<div class="rule" style="margin-top:0"></div>` : ""}
+  ${d.top.length ? `<div class="rule"></div><h2>Today's biggest stories</h2><p class="sub mono">The five most covered stories this morning.</p>${top}<div class="rule" style="margin-top:0"></div>` : ""}
   ${d.beats.length ? `<h2>Across the beats</h2><p class="sub mono">The top stories, by topic</p><div class="beats" style="margin-top:8px">${beats}</div>` : ""}
-  ${disc ? `<div class="noprint"><h2>Something different</h2><p class="sub mono">One long read, Wikipedia's article of the day, and a corner of the web worth a look.</p><div style="margin-top:14px">${disc}</div></div>` : ""}
+  ${disc ? `<div class="noprint"><h2>Something different</h2><p class="sub mono">For when you've had enough news.</p><div style="margin-top:14px">${disc}</div></div>` : ""}
   <div class="end">
     <p>That's the morning edition.</p>
     <p class="muted">Every story since, newest first, is on <a href="${SITE}">thecleanfeed.app</a>. Every story from ${esc(d.yesterdayLabel)}, in the order it happened: <a href="${SITE}/day/${d.yesterday}">the archive</a>.</p>
